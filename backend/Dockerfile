@@ -2,16 +2,11 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system dependencies if required
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install python dependencies
+# Install python dependencies directly without apt network latency
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Create non-root user and persistent data folder
+# Create non-root user and persistent data directory
 RUN useradd -m -u 1000 appuser && \
     mkdir -p /data && \
     chown -R appuser:appuser /data /app
