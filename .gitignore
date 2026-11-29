@@ -6,6 +6,20 @@
 *.key
 kubeconfig
 
+# Documents, PDFs & Office Files (Course & Assignment files)
+*.pdf
+*.docx
+*.doc
+*.pptx
+*.ppt
+*.xlsx
+*.xls
+*.odt
+*.ods
+*.odp
+*.rtf
+*.tex
+
 # SQLite databases & WAL sidecar files
 *.db
 *.db-wal
@@ -65,3 +79,7 @@ frontend/.cache/
 *~
 .DS_Store
 Thumbs.db
+
+# Automation & Local helper scripts
+automate_git_history.ps1
+
