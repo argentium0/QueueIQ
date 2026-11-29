@@ -1,0 +1,32 @@
+# Ignore local virtualenvs and dependencies
+node_modules/
+frontend/node_modules/
+.venv/
+backend/.venv/
+venv/
+env/
+
+# Ignore git and caches
+.git/
+.pytest_cache/
+__pycache__/
+backend/**/__pycache__/
+frontend/.cache/
+frontend/dist/
+
+# Ignore databases & persistence
+*.db
+*.db-wal
+*.db-shm
+/data/
+backend/data/
+
+# Ignore documents
+*.pdf
+*.docx
+*.pptx
+
+# Ignore logs & OS files
+*.log
+.DS_Store
+Thumbs.db
