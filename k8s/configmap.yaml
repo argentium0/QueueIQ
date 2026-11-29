@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: queueiq-config
+  namespace: queueiq
+data:
+  DATABASE_PATH: "/data/queueiq.db"
+  CONGESTION_THRESHOLD_MINUTES: "30"
+  ALLOWED_ORIGINS: "*"
+  PORT: "8000"
