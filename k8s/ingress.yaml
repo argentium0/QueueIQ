@@ -1,0 +1,83 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: queueiq-ingress
+  namespace: queueiq
+  annotations:
+    kubernetes.io/ingress.class: "traefik"
+spec:
+  rules:
+    - http:
+        paths:
+          # Backend API routes
+          - path: /services
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /tickets
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /counters
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /analytics
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /display
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /ready
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /metrics
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          # Frontend static single-page app
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-frontend-service
+                port:
+                  number: 80
