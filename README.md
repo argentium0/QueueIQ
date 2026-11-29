@@ -133,11 +133,11 @@ docker compose up --build
 ```
 
 ### Access URLs:
-- **Web Application:** [http://localhost:3000](http://localhost:3000)
-- **API Documentation (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Liveness Probe:** [http://localhost:8000/health](http://localhost:8000/health)
-- **Database Readiness Probe:** [http://localhost:8000/ready](http://localhost:8000/ready)
-- **Prometheus Telemetry:** [http://localhost:8000/metrics](http://localhost:8000/metrics)
+- **Web Application:** [TO BE SHARED](http://localhost:3000)
+- **API Documentation (Swagger):** [TO BE SHARED](http://localhost:8000/docs)
+- **Liveness Probe:** [TO BE SHARED](http://localhost:8000/health)
+- **Database Readiness Probe:** [TO BE SHARED](http://localhost:8000/ready)
+- **Prometheus Telemetry:** [TO BE SHARED](http://localhost:8000/metrics)
 
 ### Default Credentials:
 | Username | Password | Role |
@@ -218,9 +218,9 @@ QueueIQ was engineered as a collaborative cloud-native DevOps project for **CSC4
 | :--- | :--- | :--- |
 | **Muhammad Abdullah** | [@argentium0](https://github.com/argentium0) | **Lead Backend & Database Architect**<br>• Core SQLite WAL engine, atomic FIFO locking & auth<br>• FastAPI REST API, Prometheus telemetry & Pytest suite |
 | **Mahnoor Sardar** | [@mahnoor-sardar](https://github.com/mahnoor-sardar) | **Frontend & Student Experience Engineer**<br>• React + Vite application architecture & Tailwind CSS tokens<br>• Student Virtual Queue Portal & dynamic QR code generator |
-| **Ghazi** | [@ghazi235](https://github.com/ghazi235) | **Operations & Business Analytics Engineer**<br>• Operator console with service timers & call-next actions<br>• High-visibility public calling board & capacity planning dashboard |
-| **Khawaja Saif** | [@ksn21471-spec](https://github.com/ksn21471-spec) | **DevOps, CI/CD & Cloud Infrastructure Engineer**<br>• Multi-stage Dockerfiles & Docker Compose orchestration<br>• k3s Kubernetes manifests, Jenkins CI/CD & Azure IaC scripts |
-
+| **Syed Hanzala Abid** | [@ghazi235](https://github.com/ghazi235) | **Operations & Business Analytics Engineer**<br>• Operator console with service timers & call-next actions<br>• High-visibility public calling board & capacity planning dashboard |
+| **Abdul Ahad** | [@ksn21471-spec](https://github.com/ksn21471-spec) | **DevOps, CI/CD & Cloud Infrastructure Engineer**<br>• Multi-stage Dockerfiles & Docker Compose orchestration<br>• k3s Kubernetes manifests, Jenkins CI/CD & Azure IaC scripts |
+| **Abdur Rehman Jadoon** | [@arjadoon](https://github.com/ksn21471-spec) | **DevOps Engineer**<br>• Operator console with service timers & call-next actionsn<br>• k3s Kubernetes manifests, Jenkins CI/CD & Azure IaC scripts |
 </div>
 
 <br/>
