@@ -1,10 +1,16 @@
-FROM --platform=linux/amd64 python:3.11-slim
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install python dependencies directly without apt network latency
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip3 install --no-cache-dir -r requirements.txt
 
 # Create non-root user and persistent data directory
 RUN useradd -m -u 1000 appuser && \
@@ -16,10 +22,9 @@ COPY backend/app ./backend/app
 COPY backend/__init__.py ./backend/__init__.py
 
 ENV DATABASE_PATH=/data/queueiq.db
-ENV PYTHONUNBUFFERED=1
 
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python3", "-m", "uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

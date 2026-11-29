@@ -1,22 +1,14 @@
-# Multi-stage build for QueueIQ React Frontend
-# Stage 1: Build
-FROM --platform=linux/amd64 node:20-alpine AS builder
+FROM ubuntu:22.04
 
-WORKDIR /app
+ENV DEBIAN_FRONTEND=noninteractive
 
-COPY frontend/package.json ./
-RUN npm install
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nginx \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY frontend/ ./
-ARG VITE_API_BASE_URL=""
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
-RUN npm run build
-
-# Stage 2: Serve with lightweight NGINX
-FROM --platform=linux/amd64 nginx:alpine
-
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+# Copy pre-compiled production build directly
+COPY frontend/dist /var/www/html
+COPY frontend/nginx.conf /etc/nginx/sites-available/default
 
 EXPOSE 80
 
