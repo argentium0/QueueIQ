@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: argentium0/queueiq-frontend:latest
+          image: argentium0/queueiq-frontend:v1.0.1
           imagePullPolicy: Always
           ports:
             - containerPort: 80
