@@ -4,7 +4,7 @@ pipeline {
     environment {
         DOCKERHUB_CREDENTIALS_ID = 'dockerhub-credentials'
         DOCKER_REGISTRY = 'docker.io'
-        DOCKER_USER = credentials('dockerhub-username-var')
+        DOCKER_USER = 'argentium0'
         BACKEND_IMAGE_NAME = "${DOCKER_USER}/queueiq-backend"
         FRONTEND_IMAGE_NAME = "${DOCKER_USER}/queueiq-frontend"
         IMAGE_TAG = "${env.GIT_COMMIT ? env.GIT_COMMIT.take(7) : 'latest'}"
