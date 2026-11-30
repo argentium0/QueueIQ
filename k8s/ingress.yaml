@@ -73,6 +73,20 @@ spec:
                 name: queueiq-backend-service
                 port:
                   number: 8000
+          - path: /docs
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /openapi.json
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
           # Frontend static single-page app
           - path: /
             pathType: Prefix
