@@ -2,18 +2,17 @@
 set -euo pipefail
 
 # QueueIQ Azure Infrastructure Provisioning Script
-# Allowed regions in student subscription: uaenorth, eastasia, indiasouthcentral, polandcentral, malaysiawest
+# Allowed regions in student subscription: eastasia, indiasouthcentral, polandcentral, malaysiawest, uaenorth
 
 RESOURCE_GROUP="rg-queueiq-devops"
-LOCATION="${1:-uaenorth}"
+LOCATION="${1:-eastasia}"
 VM_NAME="vm-queueiq-node"
 VM_IMAGE="Ubuntu2204"
-VM_SIZE="Standard_B2s" # 2 vCPUs, 4 GiB RAM (fits k3s, Jenkins agent & Prometheus)
 ADMIN_USERNAME="azureuser"
 
 echo "=== Target Region: ${LOCATION} ==="
 
-# Clean up any previous empty group in disallowed region
+# Clean up any previous empty group in another region
 if az group exists --name "${RESOURCE_GROUP}" | grep -q "true"; then
     CURRENT_LOC=$(az group show --name "${RESOURCE_GROUP}" --query location -o tsv)
     if [ "${CURRENT_LOC}" != "${LOCATION}" ]; then
@@ -54,16 +53,33 @@ az network nsg rule create --resource-group "${RESOURCE_GROUP}" --nsg-name "${NS
   --destination-port-ranges 8080
 
 echo "=== 3. Creating Virtual Machine: ${VM_NAME} ==="
-az vm create \
-  --resource-group "${RESOURCE_GROUP}" \
-  --name "${VM_NAME}" \
-  --location "${LOCATION}" \
-  --image "${VM_IMAGE}" \
-  --size "${VM_SIZE}" \
-  --admin-username "${ADMIN_USERNAME}" \
-  --generate-ssh-keys \
-  --nsg "${NSG_NAME}" \
-  --public-ip-sku Standard
+CANDIDATE_SIZES=("Standard_B2s" "Standard_B2as_v2" "Standard_B2als_v6" "Standard_D2s_v3" "Standard_B1ms")
+VM_CREATED=false
+
+for SIZE in "${CANDIDATE_SIZES[@]}"; do
+    echo "Attempting to create VM with size: ${SIZE} in ${LOCATION}..."
+    if az vm create \
+      --resource-group "${RESOURCE_GROUP}" \
+      --name "${VM_NAME}" \
+      --location "${LOCATION}" \
+      --image "${VM_IMAGE}" \
+      --size "${SIZE}" \
+      --admin-username "${ADMIN_USERNAME}" \
+      --generate-ssh-keys \
+      --nsg "${NSG_NAME}" \
+      --public-ip-sku Standard; then
+        echo "VM created successfully with size ${SIZE}!"
+        VM_CREATED=true
+        break
+    else
+        echo "Size ${SIZE} failed or restricted in ${LOCATION}. Trying next candidate..."
+    fi
+done
+
+if [ "$VM_CREATED" = false ]; then
+    echo "Error: Could not allocate any candidate VM size in ${LOCATION}."
+    exit 1
+fi
 
 PUBLIC_IP=$(az vm show -d -g "${RESOURCE_GROUP}" -n "${VM_NAME}" --query publicIps -o tsv)
 echo "=========================================================="
