@@ -20,7 +20,7 @@ spec:
       containers:
         - name: backend
           image: argentium0/queueiq-backend:latest
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
               name: http
