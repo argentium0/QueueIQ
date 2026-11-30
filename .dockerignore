@@ -12,7 +12,6 @@ env/
 __pycache__/
 backend/**/__pycache__/
 frontend/.cache/
-frontend/dist/
 
 # Ignore databases & persistence
 *.db

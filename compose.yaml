@@ -5,6 +5,7 @@ services:
       dockerfile: backend/Dockerfile
     image: queueiq-backend:latest
     container_name: queueiq-backend
+    user: "1000:1000"
     ports:
       - "8000:8000"
     environment:
