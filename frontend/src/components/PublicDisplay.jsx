@@ -1,24 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getPublicDisplay } from '../api';
-import { Monitor, Volume2, Users, Clock } from 'lucide-react';
+import {
+  Monitor,
+  Volume2,
+  Users,
+  ShieldCheck,
+  Maximize2,
+  Minimize2,
+  ArrowUpRight,
+  Radio,
+} from 'lucide-react';
 
 export default function PublicDisplay() {
   const [displayData, setDisplayData] = useState({
     active_calls: [],
     waiting_summary: {},
-    timestamp: ''
+    timestamp: '',
   });
-  const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
+  const [now, setNow] = useState(() => new Date());
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const boardRef = useRef(null);
 
-  // Clock timer
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString());
-    }, 1000);
+    const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // Poll display board
   useEffect(() => {
     let isMounted = true;
     const load = async () => {
@@ -38,84 +45,189 @@ export default function PublicDisplay() {
     };
   }, []);
 
+  useEffect(() => {
+    const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && boardRef.current) {
+        await boardRef.current.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial
+    }
+  };
+
+  const waitingEntries = Object.entries(displayData.waiting_summary || {});
+  const maxWaiting = Math.max(1, ...waitingEntries.map(([, c]) => Number(c) || 0));
+
   return (
-    <div className="min-h-[85vh] bg-slate-950 text-white rounded-3xl p-6 sm:p-10 shadow-2xl flex flex-col justify-between border border-slate-800">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-6">
+    <div
+      ref={boardRef}
+      className="min-h-[82vh] rounded-[2rem] bg-[#060912] border border-white/[0.09] shadow-2xl p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden"
+    >
+      {/* Ambient Lounge Glows */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-600/15 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+
+      {/* Top Board Header */}
+      <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg">
-            <Monitor className="w-8 h-8 text-white" />
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-cyan-500 flex items-center justify-center shadow-glow-indigo shrink-0">
+            <Monitor className="w-7 h-7 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-black tracking-tight text-white">QueueIQ Public Calling Board</h1>
-            <p className="text-sm text-slate-400">Campus Virtual Service Counters</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                QueueIQ Calling Board
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Zero-PII Lobby Display
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Watch for your token number and proceed immediately to the assigned counter
+            </p>
           </div>
         </div>
 
-        <div className="text-right">
-          <span className="text-3xl font-mono font-bold text-indigo-400">{currentTime}</span>
-          <p className="text-xs text-slate-500 uppercase tracking-widest mt-1">Live Updates Active</p>
+        <div className="flex items-center gap-4 self-end sm:self-center">
+          <div className="text-right">
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-transparent bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text tabular-nums leading-none">
+              {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            </div>
+            <div className="flex items-center justify-end gap-2 mt-1.5 text-[11px] uppercase tracking-widest text-slate-500">
+              <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
+              <span>{now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Exit Fullscreen' : 'Enter TV Fullscreen Mode'}
+            className="p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-slate-300 hover:text-white transition"
+          >
+            {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+          </button>
         </div>
       </div>
 
-      {/* Main Calling Grid */}
-      <div className="my-8 flex-1">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-6 flex items-center gap-2">
-          <Volume2 className="w-4 h-4 text-emerald-400" />
-          Now Calling / Proceed To Counter
-        </h2>
+      {/* Main Active Calling Arena */}
+      <div className="relative my-8 flex-1 flex flex-col">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2.5">
+            <span className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
+              <Volume2 className="w-4 h-4 text-emerald-400" />
+            </span>
+            Now Calling — Proceed To Counter
+          </h2>
+          <span className="text-xs font-mono text-slate-500">
+            {displayData.active_calls.length} active call{displayData.active_calls.length === 1 ? '' : 's'}
+          </span>
+        </div>
 
         {displayData.active_calls.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {displayData.active_calls.map((call, idx) => (
               <div
-                key={idx}
-                className="bg-slate-900 border-2 border-indigo-500/40 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between"
+                key={`${call.token_number}-${idx}`}
+                className="group relative rounded-3xl p-7 bg-gradient-to-b from-[#11192E] to-[#0B101D] border border-emerald-400/35 shadow-glow-emerald overflow-hidden flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1"
               >
-                <div className="absolute top-0 right-0 px-3 py-1 bg-emerald-500 text-slate-950 text-xs font-bold uppercase rounded-bl-xl tracking-wider">
-                  Proceed Now
-                </div>
+                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400" />
 
-                <div>
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 truncate">
                     {call.service_name}
                   </span>
-                  <div className="text-6xl font-black text-white tracking-tight my-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                    Proceed Now
+                  </span>
+                </div>
+
+                <div className="my-5">
+                  <div className="font-mono text-6xl sm:text-7xl font-extrabold text-white tracking-tight tabular-nums leading-none">
                     {call.token_number}
                   </div>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-slate-800/80 flex items-center justify-between">
-                  <span className="text-sm font-medium text-slate-400">Go to:</span>
-                  <span className="text-xl font-bold text-emerald-400">{call.counter_name}</span>
+                <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                  <span className="text-xs uppercase tracking-wider font-semibold text-slate-500">
+                    Destination
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-display font-bold text-base sm:text-lg">
+                    {call.counter_name}
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="h-64 border-2 border-dashed border-slate-800 rounded-3xl flex flex-col items-center justify-center text-slate-600">
-            <Users className="w-12 h-12 mb-3 stroke-1" />
-            <p className="text-lg font-semibold">No tokens currently being called.</p>
-            <p className="text-xs text-slate-500 mt-1">Tokens will appear here immediately when summoned by a counter operator.</p>
+          <div className="flex-1 min-h-[260px] rounded-3xl border border-dashed border-white/[0.1] bg-white/[0.015] flex flex-col items-center justify-center text-center p-8">
+            <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-slate-500 mb-4">
+              <Users className="w-8 h-8 stroke-[1.5]" />
+            </div>
+            <p className="font-display text-xl font-bold text-slate-300">
+              Standing By For Next Call
+            </p>
+            <p className="text-sm text-slate-500 mt-1.5 max-w-md">
+              Called token numbers will flash here instantly as soon as an operator summons the next student.
+            </p>
           </div>
         )}
       </div>
 
-      {/* Bottom Service Waiting Summary */}
-      <div className="border-t border-slate-800 pt-6">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-          Current Service Waiting Summary
-        </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {Object.entries(displayData.waiting_summary).map(([serviceName, count]) => (
-            <div key={serviceName} className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-              <p className="text-xs text-slate-400 truncate">{serviceName}</p>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-bold text-white">{count}</span>
-                <span className="text-xs text-slate-500">waiting</span>
-              </div>
+      {/* Bottom Service Waiting Queue Summary */}
+      <div className="relative border-t border-white/[0.08] pt-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+            Live Queue Depth By Service
+          </h3>
+          <span className="text-[11px] font-mono text-slate-500">Auto-refreshes every 2.5s</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {waitingEntries.length > 0 ? (
+            waitingEntries.map(([serviceName, count]) => {
+              const num = Number(count) || 0;
+              const pct = num === 0 ? 6 : Math.min(100, Math.round((num / maxWaiting) * 100));
+              return (
+                <div
+                  key={serviceName}
+                  className="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.07] space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-slate-300 truncate">{serviceName}</p>
+                    <span className="font-mono text-2xl font-extrabold text-white tabular-nums">
+                      {num}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        num > 8
+                          ? 'bg-gradient-to-r from-amber-500 to-rose-500'
+                          : 'bg-gradient-to-r from-indigo-500 to-cyan-400'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="col-span-full text-xs text-slate-500">
+              Connecting to live queue telemetry...
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>

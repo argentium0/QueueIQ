@@ -1,18 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { loginStaff, fetchAnalytics, fetchCounters } from '../api';
-import { 
-  BarChart3, 
-  Users, 
-  Clock, 
-  CheckCircle2, 
-  AlertTriangle, 
-  TrendingUp, 
-  ShieldAlert, 
+import {
+  BarChart3,
+  Users,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  ShieldAlert,
   RefreshCw,
   LogIn,
+  LogOut,
   Sliders,
   XCircle,
-  HelpCircle
+  HelpCircle,
+  Activity,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Gauge,
+  Flame,
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -24,6 +30,7 @@ export default function AdminDashboard() {
 
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
+  const [showPass, setShowPass] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -53,7 +60,7 @@ export default function AdminDashboard() {
     try {
       const [analyticsData, countersList] = await Promise.all([
         fetchAnalytics(token),
-        fetchCounters()
+        fetchCounters(),
       ]);
       setAnalytics(analyticsData);
       setCounters(countersList);
@@ -66,241 +73,440 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (token) {
       loadData();
-      const interval = setInterval(loadData, 2500); // 2.5s polling
+      const interval = setInterval(loadData, 2500);
       return () => clearInterval(interval);
     }
   }, [token]);
 
   if (!token) {
     return (
-      <div className="max-w-md mx-auto py-12 px-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-6">
-          <div className="text-center">
-            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl mx-auto flex items-center justify-center mb-3">
-              <LogIn className="w-6 h-6" />
+      <div className="max-w-md mx-auto py-8 sm:py-14">
+        <div className="glass-panel rounded-3xl p-8 space-y-6 relative overflow-hidden">
+          <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none" />
+
+          <div className="text-center relative">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-cyan-400/30 text-cyan-300 mx-auto flex items-center justify-center mb-4 shadow-glow-indigo">
+              <BarChart3 className="w-7 h-7" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900">Admin Sign In</h2>
-            <p className="text-xs text-slate-500 mt-1">Access QueueIQ analytics & capacity recommendations</p>
+            <h2 className="font-display text-2xl font-extrabold text-white tracking-tight">
+              Admin Intelligence Sign In
+            </h2>
+            <p className="text-xs text-slate-400 mt-1.5">
+              Access QueueIQ SLA analytics &amp; adaptive capacity planning
+            </p>
           </div>
 
           {loginError && (
-            <div className="p-3 bg-red-50 text-red-700 text-xs rounded-xl flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs rounded-xl flex items-center gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{loginError}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Administrator Username
+              </label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-3 bg-white/[0.04] border border-white/[0.1] rounded-xl text-sm text-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30 transition"
                 required
               />
             </div>
+
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-4 py-3 pr-11 bg-white/[0.04] border border-white/[0.1] rounded-xl text-sm text-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30 transition"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                >
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
+
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl transition flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-display font-bold text-sm rounded-xl shadow-glow-indigo transition flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Sign In as Administrator'}
+              {loading ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  Sign In as Administrator
+                </>
+              )}
             </button>
           </form>
 
-          <p className="text-xs text-center text-slate-400">
-            Default credentials: <span className="font-mono text-slate-600">admin / admin123</span>
-          </p>
+          <div className="pt-2 border-t border-white/[0.06] text-center">
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+              Demo credentials:
+              <code className="px-2 py-0.5 rounded-md bg-white/[0.06] text-cyan-300 font-mono text-[11px]">
+                admin / admin123
+              </code>
+            </span>
+          </div>
         </div>
       </div>
     );
   }
 
+  const completionPct =
+    analytics?.total_tickets > 0
+      ? Math.round((analytics.completed_tickets / analytics.total_tickets) * 100)
+      : 0;
+
+  const threshold = analytics?.congestion_threshold_minutes || 30;
+  const clearance = analytics?.estimated_clearance_minutes ?? 0;
+  const slaUtilizationPct = Math.min(100, Math.round((clearance / threshold) * 100));
+
+  const peakEntries = analytics?.peak_hours ? Object.entries(analytics.peak_hours) : [];
+  const maxPeakCount = Math.max(1, ...peakEntries.map(([, c]) => Number(c) || 0));
+
   return (
-    <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      {/* Executive Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Business Analytics & Capacity Planning</h1>
-          <p className="text-sm text-slate-500">Live service duration, clearance estimates, and counter recommendations</p>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-cyan-300 text-xs font-semibold mb-2.5">
+            <Gauge className="w-3.5 h-3.5" />
+            Real-Time Operations Telemetry
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Analytics &amp; Capacity Intelligence
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Live service throughput, SLA clearance forecasting, and automated desk scaling advice
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-            Live Polling (2.5s)
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 text-xs font-semibold">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            Live Sync (2.5s)
           </span>
+
+          <a
+            href="/grafana/d/queueiq-live-ops"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 text-xs font-semibold transition"
+          >
+            <Activity className="w-3.5 h-3.5 text-cyan-300" />
+            Open Grafana
+            <ExternalLink className="w-3 h-3" />
+          </a>
+
           <button
+            type="button"
             onClick={() => {
               localStorage.removeItem('queueiq_token');
               localStorage.removeItem('queueiq_user');
               setToken('');
+              setCurrentUser(null);
             }}
-            className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 border border-white/[0.08] hover:border-rose-500/30 text-xs font-semibold transition"
           >
-            Logout
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out {currentUser?.username ? `(${currentUser.username})` : ''}
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-red-700 text-sm">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
+        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center gap-3 text-rose-200 text-sm">
+          <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Adaptive Capacity Recommendation Banner */}
       {analytics?.recommend_additional_counter ? (
-        <div className="p-6 bg-amber-500/10 border-2 border-amber-500 rounded-2xl flex items-start gap-4">
-          <div className="p-3 bg-amber-500 text-white rounded-xl shadow-md shrink-0">
+        <div className="rounded-3xl p-6 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 border border-amber-400/40 shadow-glow-amber flex flex-col sm:flex-row items-start gap-5">
+          <div className="p-3.5 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0">
             <ShieldAlert className="w-7 h-7" />
           </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 bg-amber-500 text-white text-xs font-bold uppercase rounded-full">
+          <div className="flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider">
                 Congestion Alert
               </span>
-              <h3 className="text-lg font-bold text-amber-950">
-                Additional Counter Recommended
+              <h3 className="font-display text-lg font-bold text-amber-200">
+                Additional Service Counter Recommended
               </h3>
             </div>
-            <p className="text-sm text-amber-900 mt-1">
+            <p className="text-sm text-amber-100/90 leading-relaxed">
               Estimated queue clearance time is{' '}
-              <span className="font-bold underline">
-                {analytics.estimated_clearance_minutes !== null ? `${analytics.estimated_clearance_minutes} minutes` : 'Unavailable (0 active counters)'}
+              <span className="font-mono font-bold text-white underline decoration-amber-400">
+                {analytics.estimated_clearance_minutes !== null
+                  ? `${analytics.estimated_clearance_minutes} minutes`
+                  : 'Unavailable (0 active counters)'}
               </span>
-              , exceeding the configured threshold of {analytics.congestion_threshold_minutes} minutes.
+              , exceeding the SLA threshold of{' '}
+              <span className="font-mono font-bold text-amber-200">{threshold} minutes</span>.
             </p>
-            <p className="text-xs text-amber-800 font-medium mt-2">
-              Action item: Instruct a staff operator to open Counter 2 or Counter 3 to balance the student load.
+            <p className="text-xs text-amber-200/80 font-medium">
+              Recommended action: Instruct an operator to open an idle desk in the Operator Console to restore SLA compliance.
             </p>
           </div>
         </div>
       ) : (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-800 text-sm">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <div>
-            <span className="font-semibold">Capacity Balanced:</span> Current clearance time ({analytics?.estimated_clearance_minutes || 0}m) is well within the acceptable {analytics?.congestion_threshold_minutes}m threshold.
+        <div className="glass-panel rounded-3xl p-5 border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="font-display font-bold text-sm text-emerald-300">
+                SLA Capacity Balanced
+              </span>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Estimated clearance ({clearance}m) is comfortably within your {threshold}m target threshold.
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full sm:w-48 space-y-1.5">
+            <div className="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>SLA Load</span>
+              <span className="text-emerald-300 font-bold">{slaUtilizationPct}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500"
+                style={{ width: `${Math.max(4, slaUtilizationPct)}%` }}
+              />
+            </div>
           </div>
         </div>
       )}
 
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span>Total Tickets</span>
-            <Users className="w-4 h-4 text-indigo-600" />
+      {/* 4 Primary KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="glass-panel glass-panel-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-indigo-500 to-violet-500" />
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-slate-400">Total Tickets</span>
+            <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-300">
+              <Users className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-3xl font-black text-slate-900">{analytics?.total_tickets ?? '---'}</p>
-          <div className="mt-2 text-xs text-slate-400">Total joined today</div>
+          <p className="font-mono text-4xl font-extrabold text-white tabular-nums">
+            {analytics?.total_tickets ?? '---'}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">Issued across campus today</p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span>Completed (Throughput)</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="glass-panel glass-panel-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-emerald-500 to-teal-400" />
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-slate-400">Completed</span>
+            <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-300">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-3xl font-black text-emerald-600">{analytics?.completed_tickets ?? '---'}</p>
-          <div className="mt-2 text-xs text-slate-400">Served students</div>
+          <div className="flex items-baseline gap-2.5">
+            <p className="font-mono text-4xl font-extrabold text-emerald-400 tabular-nums">
+              {analytics?.completed_tickets ?? '---'}
+            </p>
+            <span className="text-xs font-mono font-semibold text-emerald-300/80">
+              {completionPct}%
+            </span>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Served throughput rate</p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span>Waiting in Queue</span>
-            <Clock className="w-4 h-4 text-amber-600" />
+        <div className="glass-panel glass-panel-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-amber-500 to-orange-400" />
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-slate-400">Waiting Now</span>
+            <div className="p-2 rounded-xl bg-amber-500/15 text-amber-300">
+              <Clock className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-3xl font-black text-amber-600">{analytics?.waiting_tickets ?? '---'}</p>
-          <div className="mt-2 text-xs text-slate-400">Active students in line</div>
+          <p className="font-mono text-4xl font-extrabold text-amber-400 tabular-nums">
+            {analytics?.waiting_tickets ?? '---'}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">Active students in line</p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span>Active Desks</span>
-            <Sliders className="w-4 h-4 text-blue-600" />
+        <div className="glass-panel glass-panel-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-cyan-500 to-sky-400" />
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-slate-400">Active Desks</span>
+            <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-300">
+              <Sliders className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-3xl font-black text-blue-600">{analytics?.active_counters ?? '---'}</p>
-          <div className="mt-2 text-xs text-slate-400">OPEN or BUSY counters</div>
+          <p className="font-mono text-4xl font-extrabold text-cyan-300 tabular-nums">
+            {analytics?.active_counters ?? '---'}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">OPEN or BUSY counters</p>
         </div>
       </div>
 
-      {/* Secondary Metrics: Durations and Loss Rates */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">Service Timings</h3>
+      {/* Timing Telemetry & Dropoff Analysis */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="glass-panel rounded-3xl p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Service Timing Telemetry
+            </h3>
+            <Clock className="w-4 h-4 text-indigo-400" />
+          </div>
+
           <div className="space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-              <span className="text-sm text-slate-600">Average Student Waiting Time</span>
-              <span className="text-lg font-bold text-slate-900">{analytics?.average_wait_minutes ?? 0} mins</span>
+            <div className="flex justify-between items-center p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06]">
+              <div>
+                <p className="text-sm font-semibold text-slate-200">Average Student Wait Time</p>
+                <p className="text-xs text-slate-500">From check-in to counter call</p>
+              </div>
+              <span className="font-mono text-xl font-extrabold text-white tabular-nums">
+                {analytics?.average_wait_minutes ?? 0}m
+              </span>
             </div>
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-              <span className="text-sm text-slate-600">Average Service Duration</span>
-              <span className="text-lg font-bold text-slate-900">{analytics?.average_service_duration_minutes ?? 0} mins</span>
+
+            <div className="flex justify-between items-center p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06]">
+              <div>
+                <p className="text-sm font-semibold text-slate-200">Average Service Duration</p>
+                <p className="text-xs text-slate-500">Active desk handling time</p>
+              </div>
+              <span className="font-mono text-xl font-extrabold text-white tabular-nums">
+                {analytics?.average_service_duration_minutes ?? 0}m
+              </span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-slate-600">Estimated Clearance Time</span>
-              <span className="text-lg font-bold text-indigo-600">
-                {analytics?.estimated_clearance_minutes !== null && analytics?.estimated_clearance_minutes !== undefined
-                  ? `${analytics.estimated_clearance_minutes} mins`
-                  : 'Unavailable'}
+
+            <div className="flex justify-between items-center p-4 rounded-2xl bg-indigo-500/10 border border-indigo-400/25">
+              <div>
+                <p className="text-sm font-semibold text-indigo-200">Estimated Queue Clearance</p>
+                <p className="text-xs text-indigo-300/70">Dynamic forecast based on active desks</p>
+              </div>
+              <span className="font-mono text-xl font-extrabold text-cyan-300 tabular-nums">
+                {analytics?.estimated_clearance_minutes !== null &&
+                analytics?.estimated_clearance_minutes !== undefined
+                  ? `${analytics.estimated_clearance_minutes}m`
+                  : 'N/A'}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">Loss & Dropoff Rates</h3>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <XCircle className="w-4 h-4 text-rose-500" />
-                <span className="text-sm text-slate-600">Cancellation Rate</span>
+        <div className="glass-panel rounded-3xl p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Retention &amp; Dropoff Rates
+            </h3>
+            <Activity className="w-4 h-4 text-rose-400" />
+          </div>
+
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+                  <XCircle className="w-4 h-4 text-rose-400" />
+                  <span>Cancellation Rate</span>
+                </div>
+                <span className="font-mono text-lg font-extrabold text-rose-400 tabular-nums">
+                  {analytics?.cancellation_rate_percent ?? 0}%
+                </span>
               </div>
-              <span className="text-lg font-bold text-rose-600">{analytics?.cancellation_rate_percent ?? 0}%</span>
-            </div>
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-amber-500" />
-                <span className="text-sm text-slate-600">Skip Rate</span>
+              <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-500"
+                  style={{ width: `${Math.min(100, analytics?.cancellation_rate_percent ?? 0)}%` }}
+                />
               </div>
-              <span className="text-lg font-bold text-amber-600">{analytics?.skip_rate_percent ?? 0}%</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-slate-600">Recent Service Duration Baseline</span>
-              <span className="text-lg font-bold text-slate-800">{analytics?.recent_service_duration_minutes ?? 5} mins</span>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+                  <HelpCircle className="w-4 h-4 text-amber-400" />
+                  <span>No-Show / Skip Rate</span>
+                </div>
+                <span className="font-mono text-lg font-extrabold text-amber-400 tabular-nums">
+                  {analytics?.skip_rate_percent ?? 0}%
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-500"
+                  style={{ width: `${Math.min(100, analytics?.skip_rate_percent ?? 0)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06]">
+              <div>
+                <p className="text-sm font-semibold text-slate-200">Rolling Duration Baseline</p>
+                <p className="text-xs text-slate-500">Used to calibrate student wait ETAs</p>
+              </div>
+              <span className="font-mono text-xl font-extrabold text-slate-200 tabular-nums">
+                {analytics?.recent_service_duration_minutes ?? 5}m
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Counters & Peak Hours Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Live Counters State */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">Live Counters State</h3>
-          <div className="divide-y divide-slate-100">
+      {/* Live Counter Fleet & Peak Arrival Hours */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="glass-panel rounded-3xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Live Counter Fleet
+            </h3>
+            <span className="text-xs font-mono text-slate-500">{counters.length} total desks</span>
+          </div>
+
+          <div className="space-y-2.5">
             {counters.map((c) => (
-              <div key={c.id} className="py-3 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{c.name}</p>
-                  <p className="text-xs text-slate-400">ID #{c.id}</p>
+              <div
+                key={c.id}
+                className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                      c.status === 'OPEN'
+                        ? 'bg-emerald-400 shadow-[0_0_10px_#34d399]'
+                        : c.status === 'BUSY'
+                        ? 'bg-amber-400 animate-pulse'
+                        : 'bg-slate-600'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">{c.name}</p>
+                    <p className="text-[11px] font-mono text-slate-500">Desk ID #{c.id}</p>
+                  </div>
                 </div>
-                <span className={`px-2.5 py-1 text-xs font-bold uppercase rounded-full ${
-                  c.status === 'OPEN' ? 'bg-emerald-100 text-emerald-800' :
-                  c.status === 'BUSY' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
-                }`}>
+
+                <span
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border shrink-0 ${
+                    c.status === 'OPEN'
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      : c.status === 'BUSY'
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      : 'bg-white/[0.04] text-slate-400 border-white/[0.08]'
+                  }`}
+                >
                   {c.status}
                 </span>
               </div>
@@ -308,27 +514,50 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Peak Hours Breakdown */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">Arrivals by Hour (Peak Hours)</h3>
-          {analytics?.peak_hours && Object.keys(analytics.peak_hours).length > 0 ? (
-            <div className="space-y-2">
-              {Object.entries(analytics.peak_hours).map(([hour, count]) => (
-                <div key={hour} className="flex items-center gap-3">
-                  <span className="w-14 text-xs font-mono text-slate-500">{hour}</span>
-                  <div className="flex-1 bg-slate-100 h-4 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-indigo-600 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, (count / (analytics.total_tickets || 1)) * 100)}%` }}
-                    />
+        <div className="glass-panel rounded-3xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Hourly Arrivals (Peak Traffic)
+            </h3>
+            <Flame className="w-4 h-4 text-amber-400" />
+          </div>
+
+          {peakEntries.length > 0 ? (
+            <div className="space-y-3 pt-1">
+              {peakEntries.map(([hour, count]) => {
+                const num = Number(count) || 0;
+                const pct = Math.max(6, Math.round((num / maxPeakCount) * 100));
+                const isPeak = num === maxPeakCount && num > 0;
+                return (
+                  <div key={hour} className="flex items-center gap-3">
+                    <span className="w-14 text-xs font-mono text-slate-400 tabular-nums shrink-0">
+                      {hour}
+                    </span>
+                    <div className="flex-1 h-5 rounded-full bg-white/[0.05] overflow-hidden p-0.5">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${
+                          isPeak
+                            ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400'
+                            : 'bg-indigo-500/60'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`w-10 text-right font-mono text-xs font-bold tabular-nums ${
+                        isPeak ? 'text-cyan-300' : 'text-slate-300'
+                      }`}
+                    >
+                      {num}
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-700 w-8 text-right">{count}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            <div className="text-center py-8 text-slate-400 text-sm">
-              No ticket arrival history yet.
+            <div className="h-44 rounded-2xl border border-dashed border-white/[0.08] flex flex-col items-center justify-center text-slate-500 text-sm">
+              <BarChart3 className="w-8 h-8 mb-2 stroke-1" />
+              No ticket arrival history recorded yet.
             </div>
           )}
         </div>
