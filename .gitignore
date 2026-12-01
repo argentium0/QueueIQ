@@ -5,6 +5,9 @@
 *.pem
 *.key
 kubeconfig
+*kubeconfig*
+k3s.yaml
+k8s/secret.yaml
 
 # Documents, PDFs & Office Files (Course & Assignment files)
 *.pdf
