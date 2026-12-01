@@ -1,90 +1,78 @@
-import React, { useState, useEffect } from 'react';
+﻿import { useEffect, useState } from 'react';
+import { getPublicDisplay } from './api';
 import Navbar from './components/Navbar';
 import StudentPortal from './components/StudentPortal';
 import OperatorConsole from './components/OperatorConsole';
 import PublicDisplay from './components/PublicDisplay';
 import AdminDashboard from './components/AdminDashboard';
-import { Activity, ExternalLink, ShieldCheck } from 'lucide-react';
 
-const VALID_TABS = ['student', 'operator', 'display', 'admin'];
+function getView() {
+  const view = window.location.hash.slice(1).toLowerCase();
+  return view === 'operator' || view === 'admin' ? view : 'public';
+}
 
-function getInitialTab() {
-  const hash = window.location.hash.replace('#', '').toLowerCase();
-  if (VALID_TABS.includes(hash)) return hash;
-  const path = window.location.pathname.replace(/^\//, '').toLowerCase();
-  if (VALID_TABS.includes(path)) return path;
-  return 'student';
+function PublicQueue() {
+  const [display, setDisplay] = useState(null);
+  const [connection, setConnection] = useState('loading');
+
+  useEffect(() => {
+    let active = true;
+    let nextPoll;
+    async function refresh() {
+      try {
+        const data = await getPublicDisplay();
+        if (active) {
+          setDisplay(data);
+          setConnection('live');
+        }
+      } catch {
+        if (active) setConnection('unavailable');
+      } finally {
+        if (active) nextPoll = window.setTimeout(refresh, 2500);
+      }
+    }
+
+    refresh();
+    return () => {
+      active = false;
+      window.clearTimeout(nextPoll);
+    };
+  }, []);
+
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+      <StudentPortal waitingSummary={display?.waiting_summary} />
+      <PublicDisplay display={display} connection={connection} />
+    </div>
+  );
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState(getInitialTab);
+  const [activeView, setActiveView] = useState(getView);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash.replace('#', '').toLowerCase();
-      if (VALID_TABS.includes(hash)) {
-        setActiveTab(hash);
-      }
-    };
+    const onHashChange = () => setActiveView(getView());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const handleSelectTab = (tabId) => {
-    setActiveTab(tabId);
-    if (window.location.hash !== `#${tabId}`) {
-      window.history.replaceState(null, '', `/#${tabId}`);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-obsidian-grid flex flex-col font-sans text-slate-100 relative overflow-x-hidden">
-      <Navbar activeTab={activeTab} setActiveTab={handleSelectTab} />
-
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 animate-fade-in-up" key={activeTab}>
-        {activeTab === 'student' && <StudentPortal />}
-        {activeTab === 'operator' && <OperatorConsole />}
-        {activeTab === 'display' && <PublicDisplay />}
-        {activeTab === 'admin' && <AdminDashboard />}
+    <div className="flex min-h-screen flex-col">
+      <Navbar key={activeView} activeView={activeView} />
+      <main className="page-frame flex-1 py-9 sm:py-14 lg:py-20">
+        {activeView === 'public' && <PublicQueue />}
+        {activeView === 'operator' && <OperatorConsole />}
+        {activeView === 'admin' && <AdminDashboard />}
       </main>
-
-      <footer className="border-t border-white/[0.06] bg-[#05070C]/80 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              k3s Cluster Operational
+      <footer className="border-t border-line">
+        <div className="page-frame flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm text-muted">
+          <p><span className="font-bold text-secondary">QueueIQ</span> — Smart Visitor &amp; Queue Experience</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden="true" />
+              System Live
             </span>
-            <span className="text-slate-700">•</span>
-            <span className="inline-flex items-center gap-1 text-slate-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-              Zero-PII Architecture
-            </span>
-          </div>
-
-          <div className="text-center text-slate-500">
-            <span className="text-slate-300 font-semibold">QueueIQ</span> • Cloud-Native Virtual Queue &amp; Service Telemetry
-          </div>
-
-          <div className="flex items-center gap-4">
-            <a
-              href="/docs"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-slate-400 hover:text-indigo-400 transition"
-            >
-              API Docs
-              <ExternalLink className="w-3 h-3" />
-            </a>
-            <a
-              href="/grafana"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-slate-400 hover:text-cyan-400 transition"
-            >
-              <Activity className="w-3 h-3" />
-              Grafana
-            </a>
+            <span>© 2026 QueueIQ</span>
           </div>
         </div>
       </footer>
