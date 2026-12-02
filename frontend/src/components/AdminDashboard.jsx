@@ -116,7 +116,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-7 sm:space-y-9">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
+      <header className="flex animate-reveal flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
         <div>
           <p className="eyebrow text-secondary">Executive Admin</p>
           <h1 className="mt-2 font-display text-4xl font-medium leading-tight tracking-tight text-secondary sm:text-5xl">
@@ -125,7 +125,7 @@ export default function AdminDashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <p role="status" className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
-            <span className={`size-1.5 rounded-full ${analytics && !error ? 'bg-secondary' : 'bg-primary'}`} aria-hidden="true" />
+            <span className={`size-1.5 rounded-full ${analytics && !error ? 'animate-live-ring bg-secondary' : 'bg-primary'}`} aria-hidden="true" />
             {error ? 'Updates unavailable' : analytics ? 'Live updates' : 'Loading overview'}
           </p>
           <button type="button" onClick={handleLogout} className="pill" title={currentUser?.username ? `Signed in as ${currentUser.username}` : undefined}>
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
       {error && <p role="alert" className="rounded-xl border border-line bg-primary/[0.12] p-4 text-sm text-ink">{error}</p>}
 
       {analytics?.recommend_additional_counter ? (
-        <section aria-labelledby="capacity-heading" className="rounded-2xl border border-line bg-accent p-6 text-secondary sm:p-8">
+        <section aria-labelledby="capacity-heading" className="animate-reveal rounded-2xl border border-line bg-accent p-6 text-secondary [animation-delay:60ms] sm:p-8">
           <p className="eyebrow inline-flex rounded-full bg-primary px-3 py-1 text-ink">Staffing alert</p>
           <h2 id="capacity-heading" className="mt-3 font-display text-2xl font-semibold">Open another desk</h2>
           <p className="mt-2 text-sm">
@@ -147,7 +147,7 @@ export default function AdminDashboard() {
           <p className="mt-2 text-sm">{clearance == null ? 'Visitors are waiting and no desks are active. Assign an operator to open a desk.' : 'Assign an available operator to help bring the queue back within target.'}</p>
         </section>
       ) : (
-        <section aria-labelledby="capacity-heading" className="panel flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-2xl border-l-4 border-l-secondary p-6 sm:p-8">
+        <section aria-labelledby="capacity-heading" className="panel flex animate-reveal flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-2xl border-l-4 border-l-secondary p-6 [animation-delay:60ms] sm:p-8">
           <div>
             <h2 id="capacity-heading" className="font-display text-2xl font-semibold text-secondary">
               {analytics ? 'Capacity on track' : 'Capacity overview'}
@@ -162,7 +162,7 @@ export default function AdminDashboard() {
                 <span>SLA utilization</span><span className="font-mono font-semibold text-secondary">{utilization}%</span>
               </div>
               <div className="h-1.5 rounded-full bg-secondary/10" aria-hidden="true">
-                <div className="h-full rounded-full bg-secondary" style={{ width: `${Math.min(100, utilization)}%` }} />
+                <div className="motion-fill h-full rounded-full bg-secondary" style={{ '--fill': Math.min(100, utilization) / 100 }} />
               </div>
             </div>
           )}
@@ -171,7 +171,11 @@ export default function AdminDashboard() {
 
       <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {kpis.map(([label, value], index) => (
-          <div key={label} className={`panel min-w-0 overflow-hidden rounded-2xl border-t-2 p-4 sm:p-6 ${index % 2 === 0 ? 'border-t-secondary' : 'border-t-primary'}`}>
+          <div
+            key={label}
+            className={`panel min-w-0 animate-reveal overflow-hidden rounded-2xl border-t-2 p-4 transition-transform duration-200 ease-editorial hover:-translate-y-0.5 sm:p-6 ${index % 2 === 0 ? 'border-t-secondary' : 'border-t-primary'}`}
+            style={{ animationDelay: `${120 + index * 30}ms` }}
+          >
             <dt className="text-sm font-semibold text-muted">{label}</dt>
             <dd className="mt-2 break-all font-mono text-3xl font-semibold tracking-tight text-secondary sm:text-4xl">{number(value)}</dd>
             {label === 'Completed' && analytics && <dd className="mt-1.5 text-xs text-muted"><span className="font-mono font-semibold text-secondary">{completionRate}%</span> completion rate</dd>}
@@ -181,7 +185,7 @@ export default function AdminDashboard() {
 
       <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-6">
         <div className="space-y-5 lg:space-y-6">
-          <section className="panel rounded-2xl p-6 sm:p-8">
+          <section className="panel animate-reveal rounded-2xl p-6 [animation-delay:180ms] sm:p-8">
             <h2 className="font-display text-2xl font-semibold text-secondary">Service Timings</h2>
             <dl className="mt-3 divide-y divide-line">
               {timings.map(([label, value]) => (
@@ -198,7 +202,7 @@ export default function AdminDashboard() {
             )}
           </section>
 
-          <section className="panel rounded-2xl p-6 sm:p-8">
+          <section className="panel animate-reveal rounded-2xl p-6 [animation-delay:240ms] sm:p-8">
             <h2 className="font-display text-2xl font-semibold text-secondary">Queue Outcomes</h2>
             <dl className="mt-5 space-y-4">
               {rates.map(([label, value, color]) => (
@@ -207,7 +211,7 @@ export default function AdminDashboard() {
                   <dd className="font-mono text-sm font-semibold text-secondary">
                     {number(value, '%')}
                     <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-secondary/[0.08]">
-                      <span className={`block h-full rounded-full ${color}`} style={{ width: `${Math.min(100, value ?? 0)}%` }} />
+                      <span className={`motion-fill block h-full rounded-full ${color}`} style={{ '--fill': Math.min(100, value ?? 0) / 100 }} />
                     </span>
                   </dd>
                 </div>
@@ -217,12 +221,12 @@ export default function AdminDashboard() {
         </div>
 
         <div className="space-y-5 lg:space-y-6">
-          <section className="panel rounded-2xl p-6 sm:p-8">
+          <section className="panel animate-reveal rounded-2xl p-6 [animation-delay:210ms] sm:p-8">
             <h2 className="font-display text-2xl font-semibold text-secondary">Live Counter Fleet</h2>
             {counters.length > 0 ? (
               <ul className="mt-3 divide-y divide-line">
-                {counters.map((counter) => (
-                  <li key={counter.id} className="flex items-center justify-between gap-3 py-3">
+                {counters.map((counter, index) => (
+                  <li key={counter.id} className="flex animate-reveal items-center justify-between gap-3 py-3" style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}>
                     <span className="min-w-0 break-words text-sm font-semibold text-ink">{counter.name}</span>
                     <CounterStatus status={counter.status} />
                   </li>
@@ -233,7 +237,7 @@ export default function AdminDashboard() {
             )}
           </section>
 
-          <section className="panel rounded-2xl p-6 sm:p-8">
+          <section className="panel animate-reveal rounded-2xl p-6 [animation-delay:270ms] sm:p-8">
             <h2 className="font-display text-2xl font-semibold text-secondary">Hourly Arrivals</h2>
             {peakEntries.length > 0 ? (
               <>
@@ -245,7 +249,7 @@ export default function AdminDashboard() {
                       <li key={hour} className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3">
                         <span className="font-mono text-xs text-muted">{hour}</span>
                         <span aria-hidden="true" className="h-2 rounded-full bg-secondary/[0.08]">
-                          <span className={`block h-full rounded-full ${isPeak ? 'bg-secondary' : 'bg-primary/60'}`} style={{ width: `${peakCount ? count / peakCount * 100 : 0}%` }} />
+                          <span className={`motion-fill block h-full rounded-full ${isPeak ? 'bg-secondary' : 'bg-primary/60'}`} style={{ '--fill': peakCount ? count / peakCount : 0 }} />
                         </span>
                         <span className="min-w-6 text-right font-mono text-xs font-semibold text-secondary">{count}{isPeak && <span className="sr-only">, peak</span>}</span>
                       </li>

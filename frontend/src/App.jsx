@@ -59,7 +59,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar key={activeView} activeView={activeView} />
-      <main className="page-frame flex-1 py-9 sm:py-14 lg:py-20">
+      <main key={activeView} className="page-frame flex-1 animate-reveal py-9 sm:py-14 lg:py-20">
         {activeView === 'public' && <PublicQueue />}
         {activeView === 'operator' && <OperatorConsole />}
         {activeView === 'admin' && <AdminDashboard />}
@@ -69,7 +69,7 @@ export default function App() {
           <p><span className="font-bold text-secondary">QueueIQ</span> — Smart Visitor &amp; Queue Experience</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden="true" />
+              <span className="animate-live-ring h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden="true" />
               System Live
             </span>
             <span>© 2026 QueueIQ</span>

@@ -56,10 +56,7 @@ export default function PublicDisplay({ display, connection }) {
         <header className="flex flex-wrap items-start justify-between gap-x-5 gap-y-4 border-b border-line pb-6">
           <div className="min-w-0">
             <p role="status" className="eyebrow flex items-center gap-2 text-secondary">
-              <span aria-hidden="true" className="relative flex size-2">
-                {connection === 'live' && <span className="absolute inset-0 animate-ping rounded-full bg-secondary/40" />}
-                <span className={`relative size-2 rounded-full ${connection === 'live' ? 'bg-secondary' : 'bg-primary'}`} />
-              </span>
+              <span aria-hidden="true" className={`size-2 rounded-full ${connection === 'live' ? 'animate-live-ring bg-secondary' : 'bg-primary'}`} />
               {connectionLabels[connection]}
             </p>
             <h2 id="board-heading" className="mt-2 font-display text-3xl font-medium leading-tight tracking-tight text-secondary sm:text-4xl">
@@ -83,7 +80,7 @@ export default function PublicDisplay({ display, connection }) {
             {showCalls ? (
               <ul className={`grid gap-3 ${isFullscreen ? 'sm:grid-cols-2 lg:grid-cols-3' : ''}`}>
                 {calls.map((call) => (
-                  <li key={`${call.token_number}-${call.counter_name}`} className="min-w-0 rounded-2xl bg-secondary p-6 text-white sm:p-8">
+                  <li key={`${call.token_number}-${call.counter_name}-${call.called_at}`} className="min-w-0 animate-token-in rounded-2xl bg-secondary p-6 text-white sm:p-8">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <p className="min-w-0 break-words text-xl font-bold text-primary">{call.service_name}</p>
                       <span className="rounded-full bg-accent px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-secondary">Proceed Now</span>
@@ -126,8 +123,8 @@ export default function PublicDisplay({ display, connection }) {
                   <span className="text-xs text-muted"><span className="font-mono font-semibold text-secondary">{count}</span> waiting</span>
                   <div aria-hidden="true" className="col-span-2 h-1 rounded-full bg-secondary/[0.08]">
                     <div
-                      className={`h-full rounded-full transition-[width,background-color] duration-300 ${count >= BUSY_QUEUE_SIZE ? 'bg-primary' : 'bg-secondary'}`}
-                      style={{ width: `${(count / barScale) * 100}%` }}
+                      className={`motion-fill h-full rounded-full ${count >= BUSY_QUEUE_SIZE ? 'bg-primary' : 'bg-secondary'}`}
+                      style={{ '--fill': count / barScale }}
                     />
                   </div>
                 </li>

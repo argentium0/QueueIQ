@@ -201,7 +201,7 @@ export default function OperatorConsole() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-7 sm:space-y-9">
-      <header className="border-b border-line pb-6">
+      <header className="animate-reveal border-b border-line pb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="font-display text-4xl font-medium tracking-tight text-secondary sm:text-5xl">Operator Desk</h1>
@@ -240,35 +240,38 @@ export default function OperatorConsole() {
       {actionMessage && <p role="status" className="border-l-2 border-secondary pl-3 text-sm text-secondary">{actionMessage}</p>}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <section className="panel flex flex-col rounded-2xl p-6">
+        <section className="panel flex animate-reveal flex-col rounded-2xl p-6 [animation-delay:60ms]">
           <h2 className="font-display text-xl font-semibold text-secondary">Desk Status</h2>
-          <div className="my-4"><CounterStatus status={selectedCounter?.status} /></div>
+          <div className="my-4"><CounterStatus status={selectedCounter?.status} showLiveRing /></div>
           <button type="button" disabled={busyAction || !selectedCounter} onClick={handleToggleCounter} className="pill mt-auto self-start disabled:opacity-50">
             <Power size={15} aria-hidden="true" />{isCounterActive ? 'Close Desk' : 'Open Desk'}
           </button>
         </section>
 
-        <section className="panel flex flex-col rounded-2xl p-6">
+        <section className="panel flex animate-reveal flex-col rounded-2xl p-6 [animation-delay:120ms]">
           <h2 className="font-display text-xl font-semibold text-secondary">Next Visitor</h2>
           <p className="mb-4 mt-2 text-sm text-muted">Open your desk to call the next visitor.</p>
           <button
             type="button"
             disabled={busyAction || selectedCounter?.status !== 'OPEN'}
             onClick={handleCallNext}
-            className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-secondary px-4 text-sm font-bold text-white transition-colors hover:bg-[#084c2d] disabled:opacity-50"
+            className="tactile mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-secondary px-4 text-sm font-bold text-white hover:bg-[#084c2d] disabled:opacity-50"
           >
             <ArrowUpRight size={17} className="text-primary" aria-hidden="true" /> Call Next Visitor
           </button>
         </section>
 
-        <section className="panel rounded-2xl p-6">
+        <section className="panel animate-reveal rounded-2xl p-6 [animation-delay:180ms]">
           <h2 className="font-display text-xl font-semibold text-secondary">Service Timer</h2>
           <p className="mt-3 font-mono text-4xl font-semibold tabular-nums tracking-tight text-secondary">{elapsed}</p>
-          <p className="mt-2 text-sm text-muted">{activeTicket ? 'Service in progress' : 'Starts when you call a visitor'}</p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+            {activeTicket && <span aria-hidden="true" className="animate-live-ring size-1.5 shrink-0 rounded-full bg-secondary [--live-ring-delay:350ms]" />}
+            {activeTicket ? 'Service in progress' : 'Starts when you call a visitor'}
+          </p>
         </section>
       </div>
 
-      <section aria-labelledby="active-session" className={`rounded-[1.5rem] p-6 sm:p-8 ${activeTicket ? 'bg-secondary text-white' : 'panel text-secondary'}`}>
+      <section key={activeTicket?.token_number ?? 'idle'} aria-labelledby="active-session" className={`rounded-[1.5rem] p-6 sm:p-8 ${activeTicket ? 'animate-token-in bg-secondary text-white' : 'panel text-secondary'}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="active-session" className="font-display text-2xl font-medium">Active Session</h2>
           {activeTicket && <span className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-secondary">In Service</span>}
@@ -277,10 +280,10 @@ export default function OperatorConsole() {
           <div className="mt-5 flex flex-wrap items-end justify-between gap-6">
             <p className="min-w-0 break-all font-mono text-[clamp(2.75rem,8vw,5.5rem)] font-bold leading-none tracking-tight">{activeTicket.token_number}</p>
             <div className="flex flex-wrap gap-2.5">
-              <button type="button" disabled={busyAction} onClick={handleComplete} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-secondary transition-colors hover:bg-white disabled:opacity-50">
+              <button type="button" disabled={busyAction} onClick={handleComplete} className="tactile inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-secondary hover:bg-white disabled:opacity-50">
                 <Check size={17} aria-hidden="true" /> Complete Service
               </button>
-              <button type="button" disabled={busyAction} onClick={handleSkip} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/50 px-4 text-xl font-bold text-primary transition-colors hover:bg-primary/15 disabled:opacity-50">
+              <button type="button" disabled={busyAction} onClick={handleSkip} className="tactile inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/50 px-4 text-xl font-bold text-primary hover:bg-primary/15 disabled:opacity-50">
                 <SkipForward size={16} aria-hidden="true" /> Skip
               </button>
             </div>

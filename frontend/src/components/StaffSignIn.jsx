@@ -7,7 +7,7 @@ export default function StaffSignIn({ type, title, description, credentials, onU
 
   return (
     <section aria-labelledby="staff-sign-in-heading" className="mx-auto max-w-md py-3 sm:py-8">
-      <div className="overflow-hidden rounded-[1.5rem] border border-secondary/15 bg-surface">
+      <div className="animate-reveal overflow-hidden rounded-[1.5rem] border border-secondary/15 bg-surface [animation-delay:60ms]">
         <div className={`h-1 ${type === 'operator' ? 'bg-primary' : 'bg-secondary'}`} aria-hidden="true" />
         <div className="p-6 sm:p-8">
           <div className="flex items-center gap-2 text-secondary">
@@ -33,7 +33,7 @@ export default function StaffSignIn({ type, title, description, credentials, onU
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-controls="staff-password"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute bottom-1.5 right-1.5 grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-primary/[0.12] hover:text-secondary"
+                  className="tactile absolute bottom-1.5 right-1.5 grid size-9 place-items-center rounded-lg text-muted hover:bg-primary/[0.12] hover:text-secondary"
                 >
                   {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
                 </button>
@@ -46,7 +46,7 @@ export default function StaffSignIn({ type, title, description, credentials, onU
 
           <details className="group mt-6 border-t border-line pt-3 text-xs text-muted">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm py-1 font-semibold hover:text-secondary [&::-webkit-details-marker]:hidden">
-              <ChevronDown size={13} aria-hidden="true" className="transition-transform group-open:rotate-180" /> Demo sign-in
+              <ChevronDown size={13} aria-hidden="true" className="transition-transform duration-200 ease-editorial group-open:rotate-180" /> Demo sign-in
             </summary>
             <p className="mt-1.5">The form comes filled with <span className="font-mono">{demo.username}</span> / <span className="font-mono">{demo.password}</span> for the demo workspace.</p>
           </details>

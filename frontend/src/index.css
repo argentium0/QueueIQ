@@ -12,6 +12,7 @@
     --color-surface: 255 255 255; /* #FFFFFF */
     --color-ink: 17 34 27;       /* #11221B */
     --color-muted: 82 102 93;    /* #52665D */
+    --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   body { @apply bg-canvas font-sans text-ink antialiased selection:bg-primary selection:text-ink; }
@@ -27,9 +28,85 @@
   .page-frame { @apply mx-auto w-full max-w-[82rem] px-5 sm:px-8 lg:px-12; }
   .panel { @apply border border-line bg-surface; }
   .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.19em]; }
-  .pill { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-bold text-secondary transition-colors hover:border-secondary/30 hover:bg-primary/[0.12]; }
-  .action { @apply bg-secondary font-bold text-white transition-colors hover:bg-secondary/90 disabled:opacity-50; }
+  .tactile {
+    @apply transition-[transform,opacity] duration-200 ease-editorial hover:[&:not(:disabled)]:-translate-y-0.5 active:[&:not(:disabled)]:scale-[0.98];
+  }
+  .pill {
+    @apply tactile inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-bold text-secondary hover:border-secondary/30 hover:bg-primary/[0.12];
+  }
+  .action {
+    @apply tactile relative overflow-hidden bg-secondary font-bold text-white hover:bg-secondary/90 disabled:opacity-50;
+  }
+  .action::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 24%, rgb(var(--color-surface) / 0.13) 50%, transparent 76%);
+    transform: translateX(-100%);
+  }
+  .action:enabled:hover::before {
+    animation: action-sheen 560ms var(--ease-editorial);
+  }
+  .service-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border: 1px solid rgb(var(--color-secondary) / 0.30);
+    border-radius: inherit;
+    box-shadow: 0 4px 12px rgb(var(--color-secondary) / 0.08);
+    @apply opacity-0 transition-opacity duration-200 ease-editorial;
+  }
+  .service-card:hover::after { @apply opacity-100; }
+  .motion-fill {
+    transform: scaleX(var(--fill, 0));
+    @apply origin-left transition-transform duration-700 ease-out;
+  }
+  .animate-live-ring { position: relative; }
+  .animate-live-ring::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    pointer-events: none;
+    border: 1px solid rgb(var(--live-ring-color, var(--color-secondary)));
+    border-radius: 50%;
+    animation: live-ring 2.8s var(--ease-editorial) var(--live-ring-delay, 0ms) infinite backwards;
+  }
+  .animate-turn-halo { position: relative; }
+  .animate-turn-halo::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: 0 0 16px 3px rgb(var(--color-accent) / 0.64), 0 0 26px 2px rgb(var(--color-primary) / 0.38);
+    animation: turn-halo 3.8s ease-in-out infinite;
+  }
+  .share-dialog[open] { @apply animate-scale-in; }
+  .share-dialog[open]::backdrop {
+    animation: backdrop-in 240ms var(--ease-editorial) backwards;
+  }
   .calling-board:fullscreen { @apply h-full w-full overflow-y-auto rounded-none p-8 sm:p-14; }
+}
+
+@keyframes action-sheen {
+  to { transform: translateX(100%); }
+}
+
+@keyframes live-ring {
+  0% { opacity: 0.36; transform: scale(0.65); }
+  60%, 100% { opacity: 0; transform: scale(1.85); }
+}
+
+@keyframes turn-halo {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.75; }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -37,4 +114,14 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0ms !important; }
+  .animate-live-ring::after,
+  .animate-turn-halo::after,
+  .share-dialog[open]::backdrop,
+  .action:enabled:hover::before { animation-name: none; }
+  .animate-live-ring::after,
+  .animate-turn-halo::after { opacity: 0; }
 }

@@ -228,7 +228,7 @@ export default function StudentPortal({ waitingSummary }) {
       )}
 
       {!ticketRef ? (
-        <div className="panel rounded-[1.5rem] p-6 sm:p-8">
+        <div key="check-in" className="panel animate-reveal rounded-[1.5rem] p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="service-heading" className="font-display text-2xl font-medium text-secondary">Choose a service</h2>
             <button type="button" className="pill" onClick={() => shareDialog.current.showModal()}>
@@ -241,53 +241,51 @@ export default function StudentPortal({ waitingSummary }) {
               {!servicesLoading && !services.length && (
                 <p className="py-3 text-sm text-muted">{error ? 'Refresh the page to try again.' : 'There are no services available right now.'}</p>
               )}
-              {services.map((service) => {
+              {services.map((service, index) => {
                 const selected = selectedService === String(service.id);
                 const { icon: Icon, subtitle } = getServiceMeta(service.name);
                 return (
-                  <label
-                    key={service.id}
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-4 transition-colors focus-within:ring-2 focus-within:ring-secondary sm:gap-3 sm:px-4 ${selected ? 'border-secondary bg-primary/[0.12]' : 'border-line bg-surface hover:bg-canvas'}`}
-                  >
-                    <input
-                      type="radio"
-                      name="service"
-                      value={service.id}
-                      checked={selected}
-                      onChange={(event) => setSelectedService(event.target.value)}
-                      className="sr-only"
-                      aria-label={service.name}
-                    />
-                    <Icon size={19} strokeWidth={1.6} className="hidden shrink-0 text-secondary sm:block" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words font-bold leading-tight text-ink">{service.name}</span>
-                      <span className="mt-1 block text-xs text-muted">{subtitle}</span>
-                    </span>
-                    <span className="shrink-0 text-right text-xs text-muted">
-                      <span className="block font-mono text-sm font-semibold text-secondary">
-                        {waitingSummary == null ? '\u2014' : waitingSummary[service.name] ?? 0}
+                  <div key={service.id} className="animate-reveal" style={{ animationDelay: `${Math.min(index + 1, 4) * 60}ms` }}>
+                    <label className={`service-card relative flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-4 transition-transform duration-200 ease-editorial hover:-translate-y-0.5 focus-within:ring-2 focus-within:ring-secondary sm:gap-3 sm:px-4 ${selected ? 'border-secondary bg-primary/[0.12]' : 'border-line bg-surface hover:bg-canvas'}`}>
+                      <input
+                        type="radio"
+                        name="service"
+                        value={service.id}
+                        checked={selected}
+                        onChange={(event) => setSelectedService(event.target.value)}
+                        className="sr-only"
+                        aria-label={service.name}
+                      />
+                      <Icon size={19} strokeWidth={1.6} className="hidden shrink-0 text-secondary sm:block" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-bold leading-tight text-ink">{service.name}</span>
+                        <span className="mt-1 block text-xs text-muted">{subtitle}</span>
                       </span>
-                      waiting
-                    </span>
-                    <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border ${selected ? 'border-secondary bg-secondary text-white' : 'border-secondary/40'}`}>
-                      {selected && <Check size={12} strokeWidth={3} />}
-                    </span>
-                  </label>
+                      <span className="shrink-0 text-right text-xs text-muted">
+                        <span className="block font-mono text-sm font-semibold text-secondary">
+                          {waitingSummary == null ? '\u2014' : waitingSummary[service.name] ?? 0}
+                        </span>
+                        waiting
+                      </span>
+                      <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border ${selected ? 'border-secondary bg-secondary text-white' : 'border-secondary/40'}`}>
+                        {selected && <Check size={12} strokeWidth={3} className="animate-check-in" />}
+                      </span>
+                    </label>
+                  </div>
                 );
               })}
             </fieldset>
             <button type="submit" disabled={loading || !services.length} className="group action flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5">
               {loading ? <RefreshCw size={17} className="animate-spin" aria-hidden="true" /> : <Ticket size={17} aria-hidden="true" />}
               {loading ? 'Getting your token\u2026' : 'Get Digital Token'}
-              {!loading && <ArrowRight size={16} className="text-accent transition-colors group-hover:text-primary" aria-hidden="true" />}
+              {!loading && <ArrowRight size={16} className="text-accent transition-transform duration-200 ease-editorial group-enabled:group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />}
             </button>
           </form>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div key={ticketRef} className="animate-reveal space-y-4">
           {isCalled && (
-            <div role="alert" className="relative flex items-start gap-3 rounded-2xl border border-secondary/30 bg-accent p-6 text-secondary">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-pulse rounded-2xl border-2 border-secondary/40" />
+            <div role="alert" className="animate-reveal animate-turn-halo flex items-start gap-3 rounded-2xl border border-secondary/30 bg-accent p-6 text-secondary">
               <Bell size={21} aria-hidden="true" className="mt-0.5 shrink-0" />
               <div>
                 <p className="font-display text-xl font-semibold">It&apos;s Your Turn &mdash; Proceed Now</p>
@@ -301,12 +299,14 @@ export default function StudentPortal({ waitingSummary }) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <p className="min-w-0 break-words text-xl font-bold text-primary">{ticketData?.service_name || 'Service queue'}</p>
                 <p role="status" className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${isCalled ? 'bg-accent text-secondary' : 'bg-white/15 text-white'}`}>
-                  <span aria-hidden="true" className={`size-1.5 rounded-full ${isCalled ? 'bg-secondary' : 'bg-primary'}`} />
+                  <span aria-hidden="true" className={`size-1.5 rounded-full ${isCalled ? 'animate-live-ring bg-secondary' : 'bg-primary'}`} />
                   {statusLabel}
                 </p>
               </div>
               <p aria-label="Token number" className="mt-4 break-all font-mono text-[clamp(2.5rem,7vw,4.75rem)] font-bold leading-none tracking-tight">
-                {ticketData?.token_number || '\u2014'}
+                {ticketData?.token_number ? (
+                  <span key={`${ticketData.token_number}-${isCalled}`} className={`block ${isTerminal ? '' : 'animate-token-in'}`}>{ticketData.token_number}</span>
+                ) : '\u2014'}
               </p>
             </div>
 
@@ -322,8 +322,11 @@ export default function StudentPortal({ waitingSummary }) {
                   <li
                     key={label}
                     aria-current={!isTerminal && index === currentStep ? 'step' : undefined}
-                    className={`border-t-2 pt-2 text-xs font-semibold ${index === currentStep ? 'border-primary text-secondary' : index < currentStep ? 'border-secondary text-secondary' : 'border-line text-muted'}`}
+                    className={`text-xs font-semibold ${index <= currentStep ? 'text-secondary' : 'text-muted'}`}
                   >
+                    <span aria-hidden="true" className="mb-2 block h-0.5 bg-line">
+                      <span className={`motion-fill block h-full ${index === currentStep ? 'bg-primary' : 'bg-secondary'}`} style={{ '--fill': index <= currentStep ? 1 : 0 }} />
+                    </span>
                     {label}
                   </li>
                 ))}
@@ -386,7 +389,7 @@ export default function StudentPortal({ waitingSummary }) {
         ref={shareDialog}
         aria-labelledby="share-heading"
         onClose={() => setLinkCopyFailed(false)}
-        className="panel m-auto w-[calc(100%-2rem)] max-w-sm space-y-5 rounded-3xl p-6 text-center text-ink backdrop:bg-ink/60 sm:p-8"
+        className="share-dialog panel m-auto w-[calc(100%-2rem)] max-w-sm space-y-5 rounded-3xl p-6 text-center text-ink backdrop:bg-ink/60 sm:p-8"
       >
         <form method="dialog">
           <button type="submit" aria-label="Close share dialog" className="absolute right-4 top-4 rounded-full p-2 text-muted hover:bg-canvas hover:text-ink">
