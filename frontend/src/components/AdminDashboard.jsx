@@ -1,83 +1,54 @@
-import React, { useState, useEffect } from 'react';
-import { loginStaff, fetchAnalytics, fetchCounters } from '../api';
+import { useEffect, useState } from 'react';
+import { fetchAnalytics, fetchCounters } from '../api';
 import { LogOut } from 'lucide-react';
+import { poll } from '../poll';
+import useStaffSession from '../useStaffSession';
 import CounterStatus from './CounterStatus';
 import StaffSignIn from './StaffSignIn';
 
 const demo = { username: 'admin', password: 'admin123' };
 
 export default function AdminDashboard() {
-  const [token, setToken] = useState(() => localStorage.getItem('queueiq_token') || '');
-  const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('queueiq_user');
-    return saved ? JSON.parse(saved) : null;
-  });
+  const { session, signOut, signInProps } = useStaffSession(demo);
 
-  const [username, setUsername] = useState(demo.username);
-  const [password, setPassword] = useState(demo.password);
-  const [loginError, setLoginError] = useState('');
-  const [loading, setLoading] = useState(false);
+  return session
+    ? <AdminWorkspace session={session} signOut={signOut} />
+    : <StaffSignIn {...signInProps} type="admin" title="Executive Admin Sign In" description="Review service performance and plan desk coverage." />;
+}
 
+function AdminWorkspace({ session, signOut }) {
+  const { token, username } = session;
   const [analytics, setAnalytics] = useState(null);
-  const [counters, setCounters] = useState([]);
+  const [counters, setCounters] = useState(null);
   const [error, setError] = useState('');
+  const [countersError, setCountersError] = useState(false);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setLoginError('');
-    setLoading(true);
+  useEffect(() => poll(async (signal) => {
     try {
-      const data = await loginStaff(username, password);
-      localStorage.setItem('queueiq_token', data.access_token);
-      localStorage.setItem('queueiq_user', JSON.stringify(data));
-      setToken(data.access_token);
-      setCurrentUser(data);
-    } catch (err) {
-      setLoginError(err.message || 'Login failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadData = async () => {
-    if (!token) return;
-    try {
-      const [analyticsData, countersList] = await Promise.all([
-        fetchAnalytics(token),
-        fetchCounters(),
-      ]);
-      setAnalytics(analyticsData);
-      setCounters(countersList);
+      const data = await fetchAnalytics(token, signal);
+      if (signal.aborted) return;
+      setAnalytics(data);
       setError('');
-    } catch (err) {
-      setError('Could not load analytics: ' + err.message);
+    } catch (error) {
+      if (signal.aborted) return;
+      if (error.status === 401 || error.status === 403) {
+        signOut('Your session expired. Sign in again.');
+        return false;
+      }
+      setError('Could not load analytics. Retrying automatically.');
     }
-  };
+  }, 2500), [token, signOut]);
 
-  useEffect(() => {
-    if (token) {
-      loadData();
-      const interval = setInterval(loadData, 2500);
-      return () => clearInterval(interval);
+  useEffect(() => poll(async (signal) => {
+    try {
+      const desks = await fetchCounters(signal);
+      if (signal.aborted) return;
+      setCounters(desks);
+      setCountersError(false);
+    } catch {
+      if (!signal.aborted) setCountersError(true);
     }
-  }, [token]);
-
-  if (!token) {
-    return (
-      <StaffSignIn
-        type="admin"
-        title="Executive Admin Sign In"
-        description="Review service performance and plan desk coverage."
-        credentials={{ username, password }}
-        onUsername={setUsername}
-        onPassword={setPassword}
-        onSubmit={handleLogin}
-        busy={loading}
-        error={loginError}
-        demo={demo}
-      />
-    );
-  }
+  }, 2500), []);
 
   const number = (value, unit = '') => value == null ? '\u2014' : `${value}${unit}`;
   const completionRate = analytics?.total_tickets
@@ -104,16 +75,6 @@ export default function AdminDashboard() {
     ['Skip Rate', analytics?.skip_rate_percent, 'bg-secondary'],
   ];
 
-  function handleLogout() {
-    localStorage.removeItem('queueiq_token');
-    localStorage.removeItem('queueiq_user');
-    setToken('');
-    setCurrentUser(null);
-    setAnalytics(null);
-    setCounters([]);
-    setError('');
-  }
-
   return (
     <div className="mx-auto max-w-6xl space-y-7 sm:space-y-9">
       <header className="flex animate-reveal flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
@@ -128,7 +89,7 @@ export default function AdminDashboard() {
             <span className={`size-1.5 rounded-full ${analytics && !error ? 'animate-live-ring bg-secondary' : 'bg-primary'}`} aria-hidden="true" />
             {error ? 'Updates unavailable' : analytics ? 'Live updates' : 'Loading overview'}
           </p>
-          <button type="button" onClick={handleLogout} className="pill" title={currentUser?.username ? `Signed in as ${currentUser.username}` : undefined}>
+          <button type="button" onClick={() => signOut()} className="pill" title={`Signed in as ${username}`}>
             <LogOut size={15} aria-hidden="true" /> Sign Out
           </button>
         </div>
@@ -223,7 +184,8 @@ export default function AdminDashboard() {
         <div className="space-y-5 lg:space-y-6">
           <section className="panel animate-reveal rounded-2xl p-6 [animation-delay:210ms] sm:p-8">
             <h2 className="font-display text-2xl font-semibold text-secondary">Live Counter Fleet</h2>
-            {counters.length > 0 ? (
+            {countersError && <p role="status" className="mt-3 text-sm text-muted">{counters ? 'Showing the last available desk status.' : 'Desk status is temporarily unavailable.'}</p>}
+            {counters?.length > 0 ? (
               <ul className="mt-3 divide-y divide-line">
                 {counters.map((counter, index) => (
                   <li key={counter.id} className="flex animate-reveal items-center justify-between gap-3 py-3" style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}>
@@ -232,8 +194,8 @@ export default function AdminDashboard() {
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-3 text-sm text-muted">{analytics ? 'No desks are listed.' : 'Desk status is not available yet.'}</p>
+            ) : !countersError && (
+              <p className="mt-3 text-sm text-muted">{counters ? 'No desks are listed.' : 'Checking desk status…'}</p>
             )}
           </section>
 

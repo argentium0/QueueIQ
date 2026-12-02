@@ -12,6 +12,7 @@ const connectionLabels = {
 export default function PublicDisplay({ display, connection }) {
   const [now, setNow] = useState(() => new Date());
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
   const board = useRef(null);
 
   useEffect(() => {
@@ -25,11 +26,12 @@ export default function PublicDisplay({ display, connection }) {
   }, []);
 
   async function toggleFullscreen() {
+    setFullscreenError(false);
     try {
       if (document.fullscreenElement === board.current) await document.exitFullscreen();
-      else await board.current?.requestFullscreen();
+      else await board.current.requestFullscreen();
     } catch {
-      // Keep the inline board available if fullscreen is denied.
+      setFullscreenError(true);
     }
   }
 
@@ -67,11 +69,14 @@ export default function PublicDisplay({ display, connection }) {
             <time aria-label="Local time" className="font-mono text-sm font-medium text-muted" dateTime={now.toTimeString().slice(0, 8)}>
               {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </time>
-            <button type="button" onClick={toggleFullscreen} className="pill">
-              {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-              {fullscreenLabel}
-            </button>
+            {document.fullscreenEnabled && (
+              <button type="button" onClick={toggleFullscreen} className="pill">
+                {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+                {fullscreenLabel}
+              </button>
+            )}
           </div>
+          {fullscreenError && <p role="status" className="w-full text-sm text-muted">Could not change fullscreen mode.</p>}
         </header>
 
         <section aria-labelledby="now-calling" className="py-6 sm:py-8">
@@ -87,8 +92,9 @@ export default function PublicDisplay({ display, connection }) {
                     </div>
                     <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3">
                       <p className="break-all font-mono text-4xl font-bold leading-none tracking-tight sm:text-5xl">{call.token_number}</p>
-                      <p className="inline-flex items-center gap-2 border-b border-white/40 pb-1 text-base font-bold">
-                        {call.counter_name}<ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
+                      <p className="inline-flex min-w-0 items-center gap-2 border-b border-white/40 pb-1 text-base font-bold">
+                        <span className="min-w-0 break-words">{call.counter_name}</span>
+                        <ArrowUpRight size={16} aria-hidden="true" className="shrink-0" />
                       </p>
                     </div>
                   </li>

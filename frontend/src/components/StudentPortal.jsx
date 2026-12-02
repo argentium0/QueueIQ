@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   fetchServices,
@@ -6,6 +6,7 @@ import {
   getTicketStatus,
   cancelTicket,
 } from '../api';
+import { poll } from '../poll';
 import {
   QrCode,
   AlertCircle,
@@ -43,13 +44,12 @@ function getServiceMeta(name = '') {
   };
 }
 
-function playTurnChime() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = [587.33, 880]; // D5 -> A5 gentle chime
-    notes.forEach((freq, i) => {
+const terminalStatuses = ['COMPLETED', 'CANCELLED', 'SKIPPED'];
+const storageKey = 'queueiq_student_ref';
+
+function playTurnChime(ctx) {
+  if (ctx?.state !== 'running') return;
+  [587.33, 880].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -61,25 +61,27 @@ function playTurnChime() {
       gain.connect(ctx.destination);
       osc.start(ctx.currentTime + i * 0.18);
       osc.stop(ctx.currentTime + i * 0.18 + 0.5);
-    });
-  } catch {
-    // Ignore autoplay blocks
-  }
+  });
 }
 
 export default function StudentPortal({ waitingSummary }) {
   const [services, setServices] = useState([]);
   const [selectedService, setSelectedService] = useState('');
-  const [ticketRef, setTicketRef] = useState(() => localStorage.getItem('queueiq_student_ref') || '');
+  const [ticketRef, setTicketRef] = useState(() => localStorage.getItem(storageKey) || '');
   const [ticketData, setTicketData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [servicesLoading, setServicesLoading] = useState(true);
+  const [serviceAttempt, setServiceAttempt] = useState(0);
+  const [servicesError, setServicesError] = useState(false);
   const [error, setError] = useState('');
+  const [ticketError, setTicketError] = useState('');
   const shareDialog = useRef(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [linkCopyFailed, setLinkCopyFailed] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const audio = useRef(null);
   const prevStatusRef = useRef(null);
 
   // Load available services
@@ -94,7 +96,7 @@ export default function StudentPortal({ waitingSummary }) {
         }
       })
       .catch(() => {
-        if (mounted) setError('Services could not be loaded.');
+        if (mounted) setServicesError(true);
       })
       .finally(() => {
         if (mounted) setServicesLoading(false);
@@ -103,50 +105,50 @@ export default function StudentPortal({ waitingSummary }) {
     return () => {
       mounted = false;
     };
+  }, [serviceAttempt]);
+
+  useEffect(() => () => {
+    audio.current?.close().catch(() => {});
+    audio.current = null;
   }, []);
 
   // Poll ticket status if active ticket reference exists
   useEffect(() => {
-    if (!ticketRef) return;
-
-    let isMounted = true;
-    const fetchStatus = async () => {
+    if (!ticketRef || cancelling) return;
+    return poll(async (signal) => {
       try {
-        const data = await getTicketStatus(ticketRef);
-        if (isMounted) {
-          if (data.status === 'CALLED' && prevStatusRef.current !== 'CALLED' && soundEnabled) {
-            playTurnChime();
-          }
-          prevStatusRef.current = data.status;
-          setTicketData(data);
-          setError('');
+        const data = await getTicketStatus(ticketRef, signal);
+        if (signal.aborted) return;
+        if (data.status === 'CALLED' && prevStatusRef.current !== 'CALLED') {
+          playTurnChime(audio.current);
         }
-      } catch {
-        if (isMounted) {
-          setError('We could not update your ticket. We’ll try again shortly.');
+        prevStatusRef.current = data.status;
+        setTicketData(data);
+        setTicketError('');
+        return !terminalStatuses.includes(data.status);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error.status === 404) {
+          clearTicket();
+          setError('Your saved ticket could not be found. You can get a new token.');
+          return false;
         }
+        setTicketError('We could not update your ticket. Retrying automatically.');
       }
-    };
-
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 2500);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, [ticketRef, soundEnabled]);
+    }, 2500);
+  }, [ticketRef, cancelling]);
 
   const handleJoinQueue = async (e) => {
     e.preventDefault();
-    if (!selectedService) return;
+    if (!selectedService || loading) return;
 
     setLoading(true);
     setError('');
     try {
       const result = await joinQueue(parseInt(selectedService, 10));
-      localStorage.setItem('queueiq_student_ref', result.private_reference);
+      localStorage.setItem(storageKey, result.private_reference);
       prevStatusRef.current = result.status;
-      setTicketData(result);
+      setTicketData({ ...result, service_name: services.find((service) => String(service.id) === selectedService)?.name });
       setTicketRef(result.private_reference);
     } catch {
       setError('We could not get a token. Please try again.');
@@ -156,24 +158,50 @@ export default function StudentPortal({ waitingSummary }) {
   };
 
   const handleCancel = async () => {
-    if (!window.confirm('Are you sure you want to cancel your queue ticket?')) return;
+    if (cancelling || !window.confirm('Are you sure you want to cancel your queue ticket?')) return;
+    setCancelling(true);
+    setError('');
     try {
       await cancelTicket(ticketRef);
-      localStorage.removeItem('queueiq_student_ref');
-      setTicketRef('');
-      setTicketData(null);
-      prevStatusRef.current = null;
+      clearTicket();
     } catch {
       setError('We could not cancel your ticket. Please try again.');
+    } finally {
+      setCancelling(false);
     }
   };
 
-  const handleLeaveSession = () => {
-    localStorage.removeItem('queueiq_student_ref');
+  function clearTicket() {
+    if (localStorage.getItem(storageKey) === ticketRef) localStorage.removeItem(storageKey);
     setTicketRef('');
     setTicketData(null);
+    setTicketError('');
+    setError('');
     prevStatusRef.current = null;
-  };
+  }
+
+  async function toggleSound() {
+    if (audio.current) {
+      const context = audio.current;
+      audio.current = null;
+      setSoundEnabled(false);
+      await context.close().catch(() => {});
+      return;
+    }
+
+    let context;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      context = new AudioContext();
+      audio.current = context;
+      await context.resume();
+      if (audio.current === context) setSoundEnabled(true);
+    } catch {
+      if (audio.current === context) audio.current = null;
+      context?.close().catch(() => {});
+      setError('The turn chime is unavailable on this device.');
+    }
+  }
 
   const copyToClipboard = async (text, type) => {
     try {
@@ -195,7 +223,7 @@ export default function StudentPortal({ waitingSummary }) {
 
   const status = ticketData?.status;
   const isCalled = status === 'CALLED';
-  const isTerminal = ['COMPLETED', 'CANCELLED', 'SKIPPED'].includes(status);
+  const isTerminal = terminalStatuses.includes(status);
   const currentStep = isCalled || status === 'COMPLETED' ? 2 : status === 'WAITING' ? 1 : 0;
   const statusLabel = {
     WAITING: 'Waiting', CALLED: 'Your turn', COMPLETED: 'Complete', CANCELLED: 'Cancelled', SKIPPED: 'Skipped',
@@ -221,9 +249,9 @@ export default function StudentPortal({ waitingSummary }) {
         {!ticketRef && <p className="mt-3 text-base text-muted">Take a digital token and come to the counter when called.</p>}
       </div>
 
-      {error && (
+      {(error || ticketError) && (
         <p role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-primary/[0.12] p-4 text-sm text-ink">
-          <AlertCircle size={17} aria-hidden="true" className="shrink-0" />{error}
+          <AlertCircle size={17} aria-hidden="true" className="shrink-0" />{error || ticketError}
         </p>
       )}
 
@@ -236,10 +264,10 @@ export default function StudentPortal({ waitingSummary }) {
             </button>
           </div>
           <form onSubmit={handleJoinQueue} className="mt-5 space-y-5">
-            <fieldset aria-labelledby="service-heading" className="min-w-0 space-y-2.5">
+            <fieldset aria-labelledby="service-heading" disabled={loading} className="min-w-0 space-y-2.5">
               {servicesLoading && <p role="status" className="py-3 text-sm text-muted">Loading services&hellip;</p>}
-              {!servicesLoading && !services.length && (
-                <p className="py-3 text-sm text-muted">{error ? 'Refresh the page to try again.' : 'There are no services available right now.'}</p>
+              {!servicesLoading && !servicesError && !services.length && (
+                <p className="py-3 text-sm text-muted">There are no services available right now.</p>
               )}
               {services.map((service, index) => {
                 const selected = selectedService === String(service.id);
@@ -275,6 +303,16 @@ export default function StudentPortal({ waitingSummary }) {
                 );
               })}
             </fieldset>
+            {servicesError && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p role="alert" className="text-sm text-muted">Services could not be loaded.</p>
+                <button type="button" className="pill" onClick={() => {
+                  setServicesLoading(true);
+                  setServicesError(false);
+                  setServiceAttempt((attempt) => attempt + 1);
+                }}>Retry</button>
+              </div>
+            )}
             <button type="submit" disabled={loading || !services.length} className="group action flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5">
               {loading ? <RefreshCw size={17} className="animate-spin" aria-hidden="true" /> : <Ticket size={17} aria-hidden="true" />}
               {loading ? 'Getting your token\u2026' : 'Get Digital Token'}
@@ -367,15 +405,15 @@ export default function StudentPortal({ waitingSummary }) {
               </dl>
 
               <div className="flex flex-wrap items-center gap-2">
-                {status === 'WAITING' && <button type="button" onClick={handleCancel} className="pill hover:text-rose-800">Cancel Ticket</button>}
-                <button type="button" onClick={handleLeaveSession} className="pill">New Token</button>
+                {status === 'WAITING' && <button type="button" disabled={cancelling} onClick={handleCancel} className="pill hover:text-rose-800 disabled:opacity-50">{cancelling ? 'Cancelling…' : 'Cancel Ticket'}</button>}
+                {isTerminal && <button type="button" onClick={clearTicket} className="pill">New Token</button>}
               </div>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
-                <button type="button" className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-muted hover:text-secondary" aria-pressed={soundEnabled} onClick={() => setSoundEnabled((enabled) => !enabled)}>
+                {!isTerminal && <button type="button" className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-muted hover:text-secondary" aria-pressed={soundEnabled} onClick={toggleSound}>
                   {soundEnabled ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
                   Turn chime
-                </button>
+                </button>}
                 <button type="button" className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-muted hover:text-secondary" onClick={() => shareDialog.current.showModal()}>
                   <QrCode size={15} aria-hidden="true" /> Share QR
                 </button>

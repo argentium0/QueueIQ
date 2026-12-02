@@ -48,7 +48,7 @@ export default function StaffSignIn({ type, title, description, credentials, onU
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm py-1 font-semibold hover:text-secondary [&::-webkit-details-marker]:hidden">
               <ChevronDown size={13} aria-hidden="true" className="transition-transform duration-200 ease-editorial group-open:rotate-180" /> Demo sign-in
             </summary>
-            <p className="mt-1.5">The form comes filled with <span className="font-mono">{demo.username}</span> / <span className="font-mono">{demo.password}</span> for the demo workspace.</p>
+            <p className="mt-1.5"><span className="font-mono">{demo.username}</span> / <span className="font-mono">{demo.password}</span></p>
           </details>
         </div>
       </div>
