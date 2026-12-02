@@ -201,6 +201,29 @@ def cancel_ticket_by_ref(private_ref: str) -> Dict[str, Any]:
             conn.execute("ROLLBACK;")
             raise
 
+def get_active_ticket(cursor: sqlite3.Cursor, counter_id: int) -> Optional[sqlite3.Row]:
+    return cursor.execute("""
+        SELECT id AS ticket_id, token_number, called_at FROM tickets
+        WHERE counter_id = ? AND status = 'CALLED'
+        ORDER BY called_at, id
+        LIMIT 1;
+    """, (counter_id,)).fetchone()
+
+def get_operator_counters() -> list[Dict[str, Any]]:
+    with get_db_connection() as conn:
+        # Read each desk and its called ticket from the same database snapshot.
+        conn.execute("BEGIN;")
+        try:
+            counters = conn.execute("SELECT id, name, status FROM counters ORDER BY id;").fetchall()
+            cursor = conn.cursor()
+            result = []
+            for counter in counters:
+                active_ticket = get_active_ticket(cursor, counter["id"])
+                result.append({**dict(counter), "active_ticket": dict(active_ticket) if active_ticket else None})
+            return result
+        finally:
+            conn.execute("COMMIT;")
+
 def call_next_ticket(counter_id: int, operator_id: int) -> Optional[Dict[str, Any]]:
     with get_db_connection() as conn:
         conn.execute("BEGIN IMMEDIATE;")
@@ -212,7 +235,7 @@ def call_next_ticket(counter_id: int, operator_id: int) -> Optional[Dict[str, An
                 raise ValueError("Counter not found")
             if counter["status"] == "CLOSED":
                 raise ValueError("Cannot call ticket: counter is closed. Please open counter first.")
-            if counter["status"] == "BUSY":
+            if counter["status"] == "BUSY" or get_active_ticket(cursor, counter_id):
                 raise ValueError("Counter is currently busy serving a ticket.")
 
             # Find oldest eligible waiting ticket for this service (FIFO)
@@ -339,13 +362,14 @@ def update_counter_status(counter_id: int, new_status: str, operator_id: Optiona
             counter = cursor.fetchone()
             if not counter:
                 raise ValueError("Counter not found")
+            if get_active_ticket(cursor, counter_id):
+                raise ValueError("Complete or skip the active ticket before changing the desk status.")
 
             if new_status == "OPEN":
                 cursor.execute("""
                     UPDATE counters SET status = 'OPEN', operator_id = ? WHERE id = ?;
                 """, (operator_id, counter_id))
             elif new_status == "CLOSED":
-                # If there was a currently called ticket, check if it's still CALLED
                 cursor.execute("""
                     UPDATE counters SET status = 'CLOSED' WHERE id = ?;
                 """, (counter_id,))

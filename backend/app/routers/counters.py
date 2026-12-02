@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, status
 from ..models import CounterResponse, CounterStatusUpdate
-from ..services import call_next_ticket, update_counter_status, complete_ticket, skip_ticket
-from ..security import require_role, get_current_user
+from ..services import call_next_ticket, update_counter_status, complete_ticket, skip_ticket, get_operator_counters
+from ..security import require_role
 from ..database import get_db_connection
 
 router = APIRouter(tags=["counters"])
@@ -12,6 +12,10 @@ def list_counters():
         cursor = conn.cursor()
         cursor.execute("SELECT id, name, service_id, operator_id, status FROM counters ORDER BY id ASC;")
         return [dict(row) for row in cursor.fetchall()]
+
+@router.get("/counters/workspace")
+def operator_counters(current_user: dict = Depends(require_role(["operator", "admin"]))):
+    return get_operator_counters()
 
 @router.patch("/counters/{counter_id}")
 def update_counter(
