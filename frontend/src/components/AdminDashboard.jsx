@@ -7,9 +7,10 @@ import CounterStatus from './CounterStatus';
 import StaffSignIn from './StaffSignIn';
 
 const demo = { username: 'admin', password: 'admin123' };
+const allowedRoles = ['admin'];
 
 export default function AdminDashboard() {
-  const { session, signOut, signInProps } = useStaffSession(demo);
+  const { session, signOut, signInProps } = useStaffSession(demo, allowedRoles);
 
   return session
     ? <AdminWorkspace session={session} signOut={signOut} />
@@ -123,7 +124,10 @@ function AdminWorkspace({ session, signOut }) {
                 <span>SLA utilization</span><span className="font-mono font-semibold text-secondary">{utilization}%</span>
               </div>
               <div className="h-1.5 rounded-full bg-secondary/10" aria-hidden="true">
-                <div className="motion-fill h-full rounded-full bg-secondary" style={{ '--fill': Math.min(100, utilization) / 100 }} />
+                <div
+                  className={`motion-fill h-full rounded-full ${utilization >= 85 ? 'bg-primary' : 'bg-secondary'}`}
+                  style={{ '--fill': Math.min(100, utilization) / 100 }}
+                />
               </div>
             </div>
           )}

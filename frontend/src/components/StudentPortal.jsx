@@ -81,6 +81,7 @@ export default function StudentPortal({ waitingSummary }) {
   const [copiedRef, setCopiedRef] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const audio = useRef(null);
   const prevStatusRef = useRef(null);
 
@@ -158,8 +159,9 @@ export default function StudentPortal({ waitingSummary }) {
   };
 
   const handleCancel = async () => {
-    if (cancelling || !window.confirm('Are you sure you want to cancel your queue ticket?')) return;
+    if (cancelling) return;
     setCancelling(true);
+    setConfirmingCancel(false);
     setError('');
     try {
       await cancelTicket(ticketRef);
@@ -171,12 +173,19 @@ export default function StudentPortal({ waitingSummary }) {
     }
   };
 
+  function openShareDialog() {
+    if (shareDialog.current && !shareDialog.current.open) {
+      shareDialog.current.showModal();
+    }
+  }
+
   function clearTicket() {
     if (localStorage.getItem(storageKey) === ticketRef) localStorage.removeItem(storageKey);
     setTicketRef('');
     setTicketData(null);
     setTicketError('');
     setError('');
+    setConfirmingCancel(false);
     prevStatusRef.current = null;
   }
 
@@ -259,7 +268,7 @@ export default function StudentPortal({ waitingSummary }) {
         <div key="check-in" className="panel animate-reveal rounded-[1.5rem] p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="service-heading" className="font-display text-2xl font-medium text-secondary">Choose a service</h2>
-            <button type="button" className="pill" onClick={() => shareDialog.current.showModal()}>
+            <button type="button" className="pill" onClick={openShareDialog}>
               <QrCode size={15} aria-hidden="true" /> Share QR
             </button>
           </div>
@@ -388,6 +397,12 @@ export default function StudentPortal({ waitingSummary }) {
                     {ticketData?.joined_at ? new Date(ticketData.joined_at).toLocaleTimeString() : '\u2014'}
                   </dd>
                 </div>
+                {ticketData?.counter_name && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Assigned desk</dt>
+                    <dd className="font-semibold text-secondary">{ticketData.counter_name}</dd>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-3">
                   <dt className="shrink-0 text-muted">Ticket reference</dt>
                   <dd className="min-w-0">
@@ -405,7 +420,36 @@ export default function StudentPortal({ waitingSummary }) {
               </dl>
 
               <div className="flex flex-wrap items-center gap-2">
-                {status === 'WAITING' && <button type="button" disabled={cancelling} onClick={handleCancel} className="pill hover:text-rose-800 disabled:opacity-50">{cancelling ? 'Cancelling…' : 'Cancel Ticket'}</button>}
+                {status === 'WAITING' && !confirmingCancel && (
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => setConfirmingCancel(true)}
+                    className="pill hover:text-rose-800 disabled:opacity-50"
+                  >
+                    {cancelling ? 'Cancelling…' : 'Cancel Ticket'}
+                  </button>
+                )}
+                {status === 'WAITING' && confirmingCancel && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={cancelling}
+                      onClick={handleCancel}
+                      className="pill border-rose-700/30 bg-primary/30 text-rose-900 hover:bg-primary/50 disabled:opacity-50"
+                    >
+                      {cancelling ? 'Cancelling…' : 'Confirm Cancel'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cancelling}
+                      onClick={() => setConfirmingCancel(false)}
+                      className="pill"
+                    >
+                      Keep Ticket
+                    </button>
+                  </>
+                )}
                 {isTerminal && <button type="button" onClick={clearTicket} className="pill">New Token</button>}
               </div>
 
@@ -414,7 +458,7 @@ export default function StudentPortal({ waitingSummary }) {
                   {soundEnabled ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
                   Turn chime
                 </button>}
-                <button type="button" className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-muted hover:text-secondary" onClick={() => shareDialog.current.showModal()}>
+                <button type="button" className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-muted hover:text-secondary" onClick={openShareDialog}>
                   <QrCode size={15} aria-hidden="true" /> Share QR
                 </button>
               </div>
@@ -427,6 +471,9 @@ export default function StudentPortal({ waitingSummary }) {
         ref={shareDialog}
         aria-labelledby="share-heading"
         onClose={() => setLinkCopyFailed(false)}
+        onClick={(event) => {
+          if (event.target === shareDialog.current) shareDialog.current.close();
+        }}
         className="share-dialog panel m-auto w-[calc(100%-2rem)] max-w-sm space-y-5 rounded-3xl p-6 text-center text-ink backdrop:bg-ink/60 sm:p-8"
       >
         <form method="dialog">
