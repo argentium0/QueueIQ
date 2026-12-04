@@ -4,12 +4,18 @@ metadata:
   name: queueiq-ingress
   namespace: queueiq
   annotations:
-    kubernetes.io/ingress.class: "traefik"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
 spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - queueiq-app.eastasia.cloudapp.azure.com
+      secretName: queueiq-tls
   rules:
-    - http:
+    # Primary HTTPS domain rule
+    - host: queueiq-app.eastasia.cloudapp.azure.com
+      http:
         paths:
-          # Backend API routes
           - path: /services
             pathType: Prefix
             backend:
@@ -87,7 +93,93 @@ spec:
                 name: queueiq-backend-service
                 port:
                   number: 8000
-          # Frontend static single-page app
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-frontend-service
+                port:
+                  number: 80
+    # Fallback rule for direct IP and localhost Jenkins smoke tests
+    - http:
+        paths:
+          - path: /services
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /tickets
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /counters
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /analytics
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /display
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /ready
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /metrics
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /docs
+            pathType: Prefix
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
+          - path: /openapi.json
+            pathType: Exact
+            backend:
+              service:
+                name: queueiq-backend-service
+                port:
+                  number: 8000
           - path: /
             pathType: Prefix
             backend:
