@@ -57,15 +57,17 @@ spec:
             ingressClassName: traefik
 EOF
 
-# 6. Apply TLS-enabled QueueIQ Ingress
-echo "=== Applying HTTPS Ingress for ${DOMAIN} ==="
+# 6. Apply HTTPS redirect middleware & TLS-enabled QueueIQ Ingress
+echo "=== Applying HTTPS Redirect Middleware & Ingress for ${DOMAIN} ==="
+kubectl apply -f k8s/https-redirect.yaml
 kubectl apply -f k8s/ingress.yaml
 
-# 7. Also add TLS to Grafana Ingress (if monitoring namespace exists)
+# 7. Also add TLS & HTTPS redirect to Grafana Ingress (if monitoring namespace exists)
 if kubectl get ingress prometheus-stack-grafana -n monitoring &>/dev/null; then
-    echo "=== Enabling HTTPS on Grafana Ingress (/grafana) ==="
+    echo "=== Enabling HTTPS & Redirect on Grafana Ingress (/grafana) ==="
     kubectl annotate ingress prometheus-stack-grafana -n monitoring \
-      cert-manager.io/cluster-issuer=letsencrypt-prod --overwrite
+      cert-manager.io/cluster-issuer=letsencrypt-prod \
+      traefik.ingress.kubernetes.io/router.middlewares="queueiq-redirect-https@kubernetescrd" --overwrite
     kubectl patch ingress prometheus-stack-grafana -n monitoring --type=merge -p "{
       \"spec\": {
         \"tls\": [{\"hosts\": [\"${DOMAIN}\"], \"secretName\": \"grafana-tls\"}],

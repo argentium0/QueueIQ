@@ -95,6 +95,7 @@ pipeline {
                         kubectl apply -f k8s/pvc.yaml
                         kubectl apply -f k8s/backend-service.yaml
                         kubectl apply -f k8s/frontend-service.yaml
+                        kubectl apply -f k8s/https-redirect.yaml
                         kubectl apply -f k8s/ingress.yaml
                         kubectl apply -f k8s/backend-deployment.yaml
                         kubectl apply -f k8s/frontend-deployment.yaml
@@ -123,8 +124,8 @@ pipeline {
                 withCredentials([file(credentialsId: "${KUBECONFIG_CREDENTIALS_ID}", variable: 'KUBECONFIG')]) {
                     sh '''
                         kubectl get pods -n queueiq -o wide
-                        curl --fail --silent --retry 5 --retry-delay 2 http://127.0.0.1/services | grep -q "Document Verification"
-                        curl --fail --silent --retry 5 --retry-delay 2 http://127.0.0.1/metrics | grep -q "queueiq_active_counters"
+                        curl --fail --silent --retry 5 --retry-delay 2 -k https://127.0.0.1/services | grep -q "Document Verification"
+                        curl --fail --silent --retry 5 --retry-delay 2 -k https://127.0.0.1/metrics | grep -q "queueiq_active_counters"
                         echo "Smoke tests passed successfully!"
                     '''
                 }
