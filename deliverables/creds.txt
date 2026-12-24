@@ -1,0 +1,2 @@
+Grafana User:     admin
+ Grafana Password: eUUhJ1tTjpmeB7JLVK2N4DNY5WRjxM2coxCal6mI
