@@ -250,7 +250,7 @@ export default function StudentPortal({ waitingSummary }) {
       <div className="mb-6 sm:mb-8">
         <p className="eyebrow flex items-center gap-2.5 text-secondary">
           <span className="h-1.5 w-5 rounded-full bg-primary" aria-hidden="true" />
-          Student Check-In
+          Student Check-In System
         </p>
         <h1 id="portal-heading" className="mt-3 font-display text-[clamp(2.65rem,5vw,4.25rem)] font-medium leading-[1.02] tracking-[-0.055em] text-secondary">
           {ticketRef ? 'Digital Concierge Pass' : 'Skip the physical line.'}
